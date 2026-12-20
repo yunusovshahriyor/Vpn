@@ -71,7 +71,6 @@
     <string name="premium_title">Sipar Премиум</string>
     <string name="premium_active">Премиум фаъол аст</string>
     <string name="premium_until">То %1$s</string>
-    <string name="premium_subtitle">Тезтар, маконҳои бештар, бе реклама</string>
     <string name="benefit_locations">Ҳамаи маконҳо</string>
     <string name="benefit_speed">Суръати максималӣ</string>
     <string name="benefit_ads">Бе реклама</string>
@@ -82,4 +81,6 @@
     <string name="activate">Фаъол кардан</string>
     <string name="code_activated">Премиум фаъол шуд!</string>
     <string name="your_id">ID-и шумо: #%1$d</string>
+    <string name="premium_subtitle_ads">Бе реклама, дастгирии аввалиндараҷа</string>
+    <string name="premium_subtitle_ads_locations">Бе реклама, маконҳои бештар</string>
 </resources>

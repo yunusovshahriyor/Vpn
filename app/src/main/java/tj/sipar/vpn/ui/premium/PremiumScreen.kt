@@ -63,6 +63,7 @@ fun PremiumScreen(
     modifier: Modifier = Modifier,
 ) {
     val premium = account?.isPremium == true
+    val hasPremiumServers = account?.servers.orEmpty().any { it.tier == "premium" }
     var code by rememberSaveable { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
@@ -95,7 +96,7 @@ fun PremiumScreen(
             )
         } else {
             Text(
-                stringResource(R.string.premium_subtitle),
+                stringResource(if (hasPremiumServers) R.string.premium_subtitle_ads_locations else R.string.premium_subtitle_ads),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
             )
@@ -104,9 +105,13 @@ fun PremiumScreen(
         Spacer(Modifier.height(20.dp))
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Benefit(Icons.Rounded.Public, stringResource(R.string.benefit_locations))
-                Benefit(Icons.Rounded.Bolt, stringResource(R.string.benefit_speed))
+                // Benefits follow what the backend really offers: ads are always the difference,
+                // extra locations only once there are premium servers.
                 Benefit(Icons.Rounded.Block, stringResource(R.string.benefit_ads))
+                if (hasPremiumServers) {
+                    Benefit(Icons.Rounded.Public, stringResource(R.string.benefit_locations))
+                    Benefit(Icons.Rounded.Bolt, stringResource(R.string.benefit_speed))
+                }
                 Benefit(Icons.Rounded.SupportAgent, stringResource(R.string.benefit_support))
             }
         }

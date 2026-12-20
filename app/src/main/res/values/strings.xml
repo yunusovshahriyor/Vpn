@@ -71,7 +71,6 @@
     <string name="premium_title">Sipar Premium</string>
     <string name="premium_active">Premium is active</string>
     <string name="premium_until">Until %1$s</string>
-    <string name="premium_subtitle">Faster, more locations, no ads</string>
     <string name="benefit_locations">All locations</string>
     <string name="benefit_speed">Maximum speed</string>
     <string name="benefit_ads">No ads</string>
@@ -82,4 +81,6 @@
     <string name="activate">Activate</string>
     <string name="code_activated">Premium activated!</string>
     <string name="your_id">Your ID: #%1$d</string>
+    <string name="premium_subtitle_ads">No ads, priority support</string>
+    <string name="premium_subtitle_ads_locations">No ads, more locations</string>
 </resources>
