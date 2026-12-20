@@ -1,0 +1,23 @@
+package tj.sipar.vpn
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import tj.sipar.vpn.api.Account
+import tj.sipar.vpn.data.Server
+
+class AccountParseTest {
+    @Test fun parsesRelayAndLegacyIds() {
+        val json = """{"user_id":7,"plan":"free","premium_until":0,"buy_url":"","support_url":"","servers":[
+            {"id":"1-r2","name":"Moscow → Amsterdam","country":"NL","tier":"free","locked":false,
+             "link":"vless://id@198.51.100.9:443?security=reality&type=xhttp&path=%2Fp#x"},
+            {"id":1,"name":"Amsterdam","country":"NL","tier":"free","locked":false,"link":"vless://id@10.0.0.1:443?type=tcp#x"},
+            {"id":"3","name":"Frankfurt","country":"DE","tier":"premium","locked":true,"link":null}]}"""
+        val acc = Account.fromJson(json)
+        assertEquals(listOf("1-r2", "1", "3"), acc.servers.map { it.id })
+        val servers = acc.servers.mapNotNull { Server.fromRemote(it) }
+        assertEquals(listOf("r1-r2", "r1", "r3"), servers.map { it.id })
+        assertEquals("198.51.100.9", servers[0].profile.host)
+        assertEquals("xhttp", servers[0].profile.network)
+        assertEquals(acc, Account.fromJson(acc.toJson()))   // cache round trip
+    }
+}

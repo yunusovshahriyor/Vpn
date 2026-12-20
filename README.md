@@ -20,7 +20,8 @@
  Барнома ──HTTPS (pin)──► Backend (FastAPI + SQLite)      ◄── sipar-admin (CLI)
     │                        │  ҳар 30 с рӯйхати корбаронро мефиристад
     │                        ▼
-    └──VLESS+Reality──► Сервери VPN: Xray + агент (калидҳоро бе restart илова/нест мекунад)
+    ├──VLESS+Reality──────────────────────► Сервери VPN (exit): Xray + агент
+    └──VLESS+Reality──► Relay дар Россия ──► ҳамон exit  (TCP-ро бетағйир мегузаронад)
 ```
 - Барнома бори аввал худкор сабт мешавад (бе парол) ва калиди шахсӣ мегирад.
 - **Ройгон:** серверҳои `free`. **Премиум:** ҳамаи серверҳо. Премиум бо **коди активатсия** фаъол мешавад.
@@ -43,10 +44,34 @@ sudo bash install.sh install --limit 100mbit  # сервери ройгон (с�
 Дар охир фармони `sipar-admin add-node ...` чоп мешавад: онро дар сервери backend иҷро кунед
 (`--name`, `--country`, `--tier free|premium`-ро иваз кунед). Backend ва як сервери VPN метавонанд дар як VPS бошанд.
 
+**XHTTP.** Агар VLESS+Reality+Vision (TCP) дар шабакаи шумо баста шавад, серверро бо XHTTP насб кунед:
+```bash
+sudo bash install.sh install --transport xhttp
+```
+Барнома ҳарду транспортро дастгирӣ мекунад; калид худаш мегӯяд кадомаш.
+
+## 2а. Relay дар Россия (тавсия дода мешавад)
+ТСПУ пайвастҳои мустақимро ба IP-ҳои хостингҳои хориҷӣ (Hetzner, DigitalOcean, OVH, …) суст ё баста мекунад.
+Relay — VPS-и арзон дар дохили Россия, ки TCP-ро бетағйир ба сервери exit мегузаронад. ТСПУ танҳо
+пайваст ба IP-и русиро мебинад. Калидҳои Reality, корбарон ва SNI дар exit мемонанд: relay агент намехоҳад.
+```bash
+# дар VPS-и русӣ (як relay метавонад якчанд exit-ро дар портҳои гуногун гузаронад):
+sudo bash install.sh relay --to <IP-и-exit>           # порти 443 → exit:443
+sudo bash install.sh relay --to <IP-и-exit-2> --port 8443
+sudo bash install.sh relay-list | relay-del 8443
+
+# дар сервери backend:
+sipar-admin add-relay <node-id> --host <IP-и-relay> --port 443 --name "Moscow"
+sipar-admin node-set <node-id> --direct off           # ихтиёрӣ: роҳи мустақимро пинҳон кун
+```
+Барнома дар рӯйхат ҳарду роҳро нишон медиҳад: «Moscow → Amsterdam» (тавассути relay) ва «Amsterdam» (мустақим).
+Backend-ро низ беҳтар аст дар VPS-и русӣ гузоред, то барнома ҳамеша ба он расида тавонад.
+
 ## 3. Идоракунӣ (`sipar-admin` дар сервери backend)
 ```bash
 sipar-admin stats                         # корбарон, премиум, кодҳо
-sipar-admin nodes                         # ҳолати серверҳо
+sipar-admin nodes                         # ҳолати серверҳо ва relay-ҳо
+sipar-admin node-set 2 --fp firefox       # fingerprint-и TLS-ро иваз кун (агар ТСПУ chrome-ро бандад)
 sipar-admin codes --days 30 --count 20    # кодҳои премиум барои фурӯш
 sipar-admin give 1042 --days 30           # премиум ба ID-и корбар (ID дар экрани Premium)
 sipar-admin ban 1042

@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import config, db
-from .links import flag, vless_link
+from .links import flag, server_name, vless_link
 from .sync import Syncer
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -83,17 +83,27 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
                 syncer.kick()  # was (nearly) dropped from free nodes: re-add now
         premium = user["premium_until"] > t
         servers = []
+        relays: dict[int, list] = defaultdict(list)
+        for r in con.execute("SELECT * FROM relays WHERE enabled = 1 ORDER BY id"):
+            relays[r["node_id"]].append(r)
         for n in con.execute("SELECT * FROM nodes WHERE enabled = 1 ORDER BY tier DESC, name").fetchall():
             allowed = n["tier"] == "free" or premium
-            servers.append({
-                "id": n["id"],
-                "name": n["name"],
-                "country": n["country"],
-                "flag": flag(n["country"]),
-                "tier": n["tier"],
-                "locked": not allowed,
-                "link": vless_link(n, user["vless_id"]) if allowed else None,
-            })
+            # Relayed routes first: from Russia they survive DPI better than the direct one.
+            routes = [(f"{n['id']}-r{r['id']}", r) for r in relays[n["id"]]]
+            if n["direct"]:
+                routes.append((str(n["id"]), None))
+            for sid, via in routes:
+                servers.append({
+                    "id": sid,
+                    "name": server_name(n, via),
+                    "country": n["country"],
+                    "flag": flag(n["country"]),
+                    "tier": n["tier"],
+                    "network": n["network"],
+                    "relay": via is not None,
+                    "locked": not allowed,
+                    "link": vless_link(n, user["vless_id"], via) if allowed else None,
+                })
         return {
             "user_id": user["id"],
             "plan": "premium" if premium else "free",

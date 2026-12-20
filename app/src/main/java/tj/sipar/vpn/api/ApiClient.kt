@@ -13,7 +13,7 @@ import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509TrustManager
 
 data class RemoteServer(
-    val id: Long,
+    val id: String,          // "3" = node 3 direct, "3-r1" = node 3 through relay 1
     val name: String,
     val country: String,
     val tier: String,
@@ -52,7 +52,7 @@ data class Account(
                 servers = (0 until arr.length()).map { i ->
                     val s = arr.getJSONObject(i)
                     RemoteServer(
-                        id = s.getLong("id"),
+                        id = s.get("id").toString(),
                         name = s.optString("name"),
                         country = s.optString("country"),
                         tier = s.optString("tier", "free"),

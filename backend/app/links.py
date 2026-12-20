@@ -9,17 +9,26 @@ def flag(country: str) -> str:
     return "".join(chr(0x1F1E6 + ord(ch) - ord("A")) for ch in c)
 
 
-def vless_link(node, vless_id: str) -> str:
-    q = urlencode({
+def vless_link(node, vless_id: str, via=None) -> str:
+    """Link to `node`. With `via` (a relay row) the client dials the relay, which
+    forwards raw TCP to the node: Reality keys and SNI stay the node's."""
+    q = {
         "encryption": "none",
-        "flow": node["flow"],
         "security": "reality",
         "sni": node["sni"],
-        "fp": "chrome",
+        "fp": node["fp"] or "chrome",
         "pbk": node["pbk"],
         "sid": node["sid"],
-        "type": "tcp",
-    })
-    host = f"[{node['host']}]" if ":" in node["host"] else node["host"]
-    name = f"{flag(node['country'])} {node['name']}".strip()
-    return f"vless://{vless_id}@{host}:{node['port']}?{q}#{quote(name)}"
+    }
+    if node["network"] == "xhttp":
+        q.update(type="xhttp", path=node["path"] or "/", mode="auto")
+    else:
+        q.update(flow=node["flow"], type="tcp")
+    host, port = (via["host"], via["port"]) if via is not None else (node["host"], node["port"])
+    host = f"[{host}]" if ":" in host else host
+    name = f"{flag(node['country'])} {server_name(node, via)}".strip()
+    return f"vless://{vless_id}@{host}:{port}?{urlencode(q)}#{quote(name)}"
+
+
+def server_name(node, via=None) -> str:
+    return f"{via['name']} → {node['name']}" if via is not None else node["name"]

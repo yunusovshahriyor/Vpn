@@ -37,6 +37,14 @@ CREATE TABLE IF NOT EXISTS nodes (
     last_error  TEXT NOT NULL DEFAULT '',
     user_count  INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS relays (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    node_id  INTEGER NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+    name     TEXT NOT NULL,
+    host     TEXT NOT NULL,
+    port     INTEGER NOT NULL,
+    enabled  INTEGER NOT NULL DEFAULT 1
+);
 CREATE TABLE IF NOT EXISTS codes (
     code        TEXT PRIMARY KEY,
     days        INTEGER NOT NULL,
@@ -56,8 +64,21 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     return con
 
 
+# Columns added after the first release: (table, column, definition).
+MIGRATIONS = [
+    ("nodes", "network", "TEXT NOT NULL DEFAULT 'tcp'"),     # tcp | xhttp
+    ("nodes", "path", "TEXT NOT NULL DEFAULT ''"),           # xhttp path
+    ("nodes", "fp", "TEXT NOT NULL DEFAULT 'chrome'"),       # TLS fingerprint the client imitates
+    ("nodes", "direct", "INTEGER NOT NULL DEFAULT 1"),       # 0 = reachable only through its relays
+]
+
+
 def init(con: sqlite3.Connection) -> None:
     con.executescript(SCHEMA)
+    for table, column, definition in MIGRATIONS:
+        have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
+        if column not in have:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
 def now() -> int:

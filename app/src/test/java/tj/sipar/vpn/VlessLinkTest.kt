@@ -65,6 +65,24 @@ class VlessLinkTest {
         File("build/xray-test/probe.json").writeText(XrayConfig.build(VlessLink.parse(link)!!, tun = false, bypassRu = false))
     }
 
+    @Test fun buildsXhttpRealityOutbound() {
+        val xhttp = "vless://8b3c9f0e-2a6d-4c1b-9e7f-1d2c3b4a5f60@198.51.100.9:8443?encryption=none&security=reality" +
+            "&sni=www.microsoft.com&fp=firefox&pbk=Jx0QnZ3yq6Vd1c2kW5tZ0yHf8l9mN4oP7rS1uV3wX5A&sid=6ba85179e30d4fc2" +
+            "&type=xhttp&path=%2Fabc123&mode=auto#%F0%9F%87%B3%F0%9F%87%B1%20Moscow%20%E2%86%92%20Amsterdam"
+        val s = Server.fromLink(xhttp)!!
+        assertEquals("Moscow → Amsterdam", s.name)
+        val proxy = JSONObject(XrayConfig.build(s.profile, tun = true, bypassRu = true))
+            .getJSONArray("outbounds").getJSONObject(0)
+        val stream = proxy.getJSONObject("streamSettings")
+        assertEquals("xhttp", stream.getString("network"))
+        assertEquals("/abc123", stream.getJSONObject("xhttpSettings").getString("path"))
+        assertEquals("auto", stream.getJSONObject("xhttpSettings").getString("mode"))
+        assertEquals("firefox", stream.getJSONObject("realitySettings").getString("fingerprint"))
+        val user = proxy.getJSONObject("settings").getJSONArray("vnext").getJSONObject(0).getJSONArray("users").getJSONObject(0)
+        assertEquals(false, user.has("flow"))
+        File("build/xray-test").apply { mkdirs() }.resolve("tun-xhttp.json").writeText(XrayConfig.build(s.profile, true, true))
+    }
+
     /** For the local end-to-end check: turns build/xray-test/e2e-link.txt into a client config. */
     @Test fun writesE2eConfigWhenLinkGiven() {
         val f = File("build/xray-test/e2e-link.txt")

@@ -38,7 +38,7 @@ CONFIG = os.environ.get("XRAY_CONFIG", "/usr/local/etc/xray/config.json")
 XRAY = os.environ.get("XRAY_BIN", "xray")
 API = os.environ.get("XRAY_API", "127.0.0.1:10085")
 TAG = os.environ.get("INBOUND_TAG", "vless-in")
-FLOW = os.environ.get("VLESS_FLOW", "xtls-rprx-vision")
+FLOW_OVERRIDE = os.environ.get("VLESS_FLOW")  # normally derived from the inbound's transport
 
 lock = threading.Lock()
 
@@ -57,6 +57,21 @@ def inbound(cfg):
         if inb.get("tag") == TAG:
             return inb
     raise RuntimeError(f"inbound with tag {TAG!r} not found in {CONFIG}")
+
+
+def flow_for(inb):
+    """Vision works only over raw TCP; XHTTP and others need an empty flow."""
+    if FLOW_OVERRIDE is not None:
+        return FLOW_OVERRIDE
+    net = (inb.get("streamSettings") or {}).get("network", "tcp")
+    return "xtls-rprx-vision" if net in ("tcp", "raw") else ""
+
+
+def client(uid, email, flow):
+    c = {"id": uid, "email": email}
+    if flow:
+        c["flow"] = flow
+    return c
 
 
 def save_config(cfg):
@@ -87,7 +102,9 @@ def apply(users):
 
     with lock:
         cfg = load_config()
-        clients = inbound(cfg)["settings"].setdefault("clients", [])
+        inb = inbound(cfg)
+        flow = flow_for(inb)
+        clients = inb["settings"].setdefault("clients", [])
         current = {c["email"]: c["id"] for c in clients if str(c.get("email", "")).startswith(PREFIX)}
 
         remove = [e for e, uid in current.items() if wanted.get(e) != uid]   # gone or key changed
@@ -100,9 +117,9 @@ def apply(users):
             if add:
                 payload = {"inbounds": [{
                     # Xray validates the snippet as an inbound, so it needs a port.
-                    "tag": TAG, "protocol": "vless", "port": inbound(cfg).get("port", 443),
+                    "tag": TAG, "protocol": "vless", "port": inb.get("port", 443),
                     "settings": {"decryption": "none", "clients": [
-                        {"id": wanted[e], "email": e, "flow": FLOW} for e in add]},
+                        client(wanted[e], e, flow) for e in add]},
                 }]}
                 with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
                     json.dump(payload, f)
@@ -119,8 +136,7 @@ def apply(users):
             log("xray api:", live_error)
 
         manual = [c for c in clients if not str(c.get("email", "")).startswith(PREFIX)]
-        inbound(cfg)["settings"]["clients"] = manual + [
-            {"id": uid, "email": e, "flow": FLOW} for e, uid in sorted(wanted.items())]
+        inb["settings"]["clients"] = manual + [client(uid, e, flow) for e, uid in sorted(wanted.items())]
         if add or remove:
             save_config(cfg)
         return {"added": len(add), "removed": len(remove), "total": len(wanted), "live_error": live_error}

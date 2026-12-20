@@ -98,3 +98,64 @@ def test_ban_removes_from_nodes(env):
 def test_wrong_code(env):
     client, *_ = env
     assert client.post("/v1/redeem", json={"code": "SIPAR-AAAA-BBBB-CCCC"}, headers=register(client)).status_code == 404
+
+
+def node_string(host, **extra):
+    d = {"host": host, "port": 443, "sni": "www.microsoft.com", "pbk": "PBK", "sid": "ab12",
+         "agent_url": f"https://{host}:8444", "agent_token": "agent-secret", "agent_cert": "x", **extra}
+    return base64.b64encode(json.dumps(d).encode()).decode()
+
+
+def test_relay_routes(env, capsys):
+    client, *_ = env
+    cli.main(["add-relay", "1", "--host", "198.51.100.9", "--port", "8443", "--name", "Moscow"])
+    acc = client.get("/v1/account", headers=register(client)).json()
+    ams = [s for s in acc["servers"] if s["name"].endswith("Amsterdam")]
+    assert [s["name"] for s in ams] == ["Moscow → Amsterdam", "Amsterdam"]   # relay first
+    relayed, direct = ams
+    assert relayed["relay"] is True and relayed["id"] == "1-r1" and direct["id"] == "1"
+    assert "@198.51.100.9:8443?" in relayed["link"]
+    assert "@10.0.0.1:443?" in direct["link"]
+    for key in ("pbk=PBK", "sni=www.microsoft.com", "flow=xtls-rprx-vision"):   # keys stay the exit node's
+        assert key in relayed["link"]
+
+    cli.main(["node-set", "1", "--direct", "off", "--fp", "firefox"])
+    acc = client.get("/v1/account", headers=register(client)).json()
+    ams = [s for s in acc["servers"] if s["name"].endswith("Amsterdam")]
+    assert [s["id"] for s in ams] == ["1-r1"] and "fp=firefox" in ams[0]["link"]
+
+    cli.main(["relay-disable", "1"])
+    acc = client.get("/v1/account", headers=register(client)).json()
+    assert not [s for s in acc["servers"] if s["name"].endswith("Amsterdam")]   # direct off, no relay left
+
+    cli.main(["nodes"]); cli.main(["relays"])
+    out = capsys.readouterr().out
+    assert "relay #1 [off] Moscow" in out and "direct=off" in out
+
+
+def test_xhttp_node_link(env, capsys):
+    client, *_ = env
+    cli.main(["add-node", node_string("10.0.0.3", flow="", network="xhttp", path="/abc123"),
+              "--name", "Helsinki", "--country", "FI", "--tier", "free"])
+    acc = client.get("/v1/account", headers=register(client)).json()
+    hel = next(s for s in acc["servers"] if s["name"] == "Helsinki")
+    assert hel["network"] == "xhttp"
+    link = hel["link"]
+    assert "type=xhttp" in link and "path=%2Fabc123" in link and "mode=auto" in link
+    assert "flow=" not in link   # Vision does not work over XHTTP
+
+
+def test_migrates_old_database(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "old.db")
+    con = sqlite3.connect(path)
+    old_schema = db.SCHEMA.split("CREATE TABLE IF NOT EXISTS relays")[0]   # users + nodes as in v1
+    con.executescript(old_schema)
+    con.execute("INSERT INTO nodes (name, tier, host, port, sni, pbk, sid, agent_url, agent_token, agent_cert)"
+                " VALUES ('Old', 'free', '1.2.3.4', 443, 's', 'p', 'i', 'u', 't', 'c')")
+    con.commit(); con.close()
+    con = db.connect(path)
+    db.init(con)
+    n = con.execute("SELECT * FROM nodes").fetchone()
+    assert (n["network"], n["fp"], n["direct"]) == ("tcp", "chrome", 1)
+    db.init(con)   # idempotent
