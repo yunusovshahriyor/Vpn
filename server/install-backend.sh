@@ -15,7 +15,7 @@ ENV=/etc/sipar/backend.env
 PORT=8443
 BUY_URL=""
 SUPPORT_URL=""
-FILES="requirements.txt app/__init__.py app/config.py app/db.py app/links.py app/sync.py app/main.py app/cli.py"
+FILES="requirements.txt app/__init__.py app/config.py app/db.py app/links.py app/sync.py app/main.py app/cli.py app/admin.py app/admin_ui.py"
 
 die() { echo "Error: $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "run as root (sudo)"
@@ -42,7 +42,8 @@ cmd_info() {
   echo "sipar.apiUrl=https://$SIPAR_PUBLIC_IP:$SIPAR_PORT"
   echo "sipar.apiPin=$pin"
   echo
-  echo "Admin: sipar-admin stats | nodes | codes --days 30 --count 10"
+  echo "Web panel: https://$SIPAR_PUBLIC_IP:$SIPAR_PORT/admin   (set its login once: sipar-admin set-admin)"
+  echo "Terminal:  sipar-admin stats | nodes | codes --days 30 --count 10"
 }
 
 cmd_install() {

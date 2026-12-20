@@ -1,0 +1,289 @@
+"""Web admin panel: /admin (page) and /admin/api/* (JSON).
+
+One admin account, set with `sipar-admin set-admin`. Sessions are random
+tokens in an HttpOnly cookie; POSTs also need the X-Sipar header, which a
+foreign site cannot send (no CORS), so they cannot be forged.
+"""
+import datetime as dt
+import hashlib
+import hmac
+import secrets
+import time
+from collections import defaultdict, deque
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse
+from pydantic import BaseModel, Field
+
+from . import db
+from .admin_ui import APP_CSS, APP_JS, PAGE_HTML
+
+COOKIE = "sipar_admin"
+SESSION_DAYS = 30
+LOGIN_FAILS_PER_IP = 5       # per 15 minutes
+LOGIN_FAILS_GLOBAL = 30      # per hour, all IPs together
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _month_start() -> int:
+    d = dt.datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return int(d.timestamp())
+
+
+def _user(u, t: int) -> dict:
+    return {
+        "id": u["id"],
+        "created_at": u["created_at"],
+        "last_seen": u["last_seen"],
+        "premium_until": u["premium_until"] if u["premium_until"] > t else 0,
+        "banned": bool(u["banned"]),
+        "note": u["note"],
+    }
+
+
+class Failures:
+    """Failed logins in a sliding window; only failures count."""
+
+    def __init__(self, limit: int, window: int):
+        self.limit, self.window = limit, window
+        self.hits: dict[str, deque] = defaultdict(deque)
+
+    def _recent(self, key: str) -> deque:
+        q, t = self.hits[key], time.time()
+        while q and q[0] < t - self.window:
+            q.popleft()
+        return q
+
+    def blocked(self, key: str) -> bool:
+        return len(self._recent(key)) >= self.limit
+
+    def add(self, key: str) -> None:
+        self._recent(key).append(time.time())
+
+
+class LoginIn(BaseModel):
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=256)
+
+
+class GrantIn(BaseModel):
+    days: int = Field(ge=1, le=3650)
+    amount: int = Field(default=0, ge=0, le=10_000_000)
+    note: str = Field(default="", max_length=200)
+
+
+class BanIn(BaseModel):
+    banned: bool
+
+
+class NoteIn(BaseModel):
+    note: str = Field(max_length=200)
+
+
+class CodesIn(BaseModel):
+    days: int = Field(ge=1, le=3650)
+    count: int = Field(ge=1, le=200)
+    note: str = Field(default="", max_length=200)
+
+
+def install(app: FastAPI, get_db, syncer) -> None:
+    ip_fails = Failures(LOGIN_FAILS_PER_IP, window=900)
+    all_fails = Failures(LOGIN_FAILS_GLOBAL, window=3600)
+
+    def client_ip(request: Request) -> str:
+        return request.client.host if request.client else "?"
+
+    def admin(request: Request, con=Depends(get_db)):
+        token = request.cookies.get(COOKIE, "")
+        row = con.execute("SELECT expires_at FROM admin_sessions WHERE token_hash = ?", (_hash(token),)).fetchone() \
+            if token else None
+        if row is None or row["expires_at"] < db.now():
+            raise HTTPException(401, "login required")
+        if request.method != "GET" and request.headers.get("x-sipar") != "1":
+            raise HTTPException(403, "bad request origin")
+        return True
+
+    # ---------- page ----------
+    security_headers = {
+        "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    }
+
+    @app.get("/admin", include_in_schema=False)
+    def page():
+        return HTMLResponse(PAGE_HTML, headers=security_headers)
+
+    @app.get("/admin/app.js", include_in_schema=False)
+    def js():
+        return PlainTextResponse(APP_JS, media_type="text/javascript", headers=security_headers)
+
+    @app.get("/admin/app.css", include_in_schema=False)
+    def css():
+        return PlainTextResponse(APP_CSS, media_type="text/css", headers=security_headers)
+
+    # ---------- session ----------
+    @app.post("/admin/api/login")
+    def login(body: LoginIn, request: Request, response: Response, con=Depends(get_db)):
+        ip = client_ip(request)
+        if request.headers.get("x-sipar") != "1":
+            raise HTTPException(403, "bad request origin")
+        stored_user = db.get_setting(con, "admin_user")
+        stored_hash = db.get_setting(con, "admin_password")
+        if not stored_hash:
+            raise HTTPException(409, "no admin yet: run `sipar-admin set-admin` on the server")
+        if ip_fails.blocked(ip) or all_fails.blocked("*"):
+            raise HTTPException(429, "too many attempts, wait 15 minutes")
+        user_ok = hmac.compare_digest(body.username.strip().encode(), stored_user.encode())
+        pass_ok = db.check_password(body.password, stored_hash)   # always computed: same timing
+        if not (user_ok and pass_ok):
+            ip_fails.add(ip)
+            all_fails.add("*")
+            raise HTTPException(401, "wrong username or password")
+        token = secrets.token_urlsafe(32)
+        t = db.now()
+        con.execute("DELETE FROM admin_sessions WHERE expires_at < ?", (t,))
+        con.execute("INSERT INTO admin_sessions (token_hash, created_at, expires_at, ip) VALUES (?, ?, ?, ?)",
+                    (_hash(token), t, t + SESSION_DAYS * 86400, ip))
+        response.set_cookie(COOKIE, token, max_age=SESSION_DAYS * 86400, path="/admin",
+                            httponly=True, secure=True, samesite="strict")
+        return {"ok": True}
+
+    @app.post("/admin/api/logout")
+    def logout(request: Request, response: Response, _=Depends(admin), con=Depends(get_db)):
+        con.execute("DELETE FROM admin_sessions WHERE token_hash = ?", (_hash(request.cookies.get(COOKIE, "")),))
+        response.delete_cookie(COOKIE, path="/admin")
+        return {"ok": True}
+
+    @app.get("/admin/api/me")
+    def me(_=Depends(admin), con=Depends(get_db)):
+        return {"username": db.get_setting(con, "admin_user")}
+
+    # ---------- dashboard ----------
+    @app.get("/admin/api/stats")
+    def stats(_=Depends(admin), con=Depends(get_db)):
+        t = db.now()
+        q = lambda sql, *a: con.execute(sql, a).fetchone()[0]
+        month = _month_start()
+        return {
+            "users": q("SELECT COUNT(*) FROM users"),
+            "active_24h": q("SELECT COUNT(*) FROM users WHERE last_seen >= ?", t - 86400),
+            "active_30d": q("SELECT COUNT(*) FROM users WHERE last_seen >= ?", t - 30 * 86400),
+            "new_today": q("SELECT COUNT(*) FROM users WHERE created_at >= ?", t - 86400),
+            "premium": q("SELECT COUNT(*) FROM users WHERE premium_until > ? AND banned = 0", t),
+            "revenue_month": q("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE created_at >= ?", month),
+            "payments_month": q("SELECT COUNT(*) FROM payments WHERE created_at >= ? AND days > 0", month),
+            "revenue_total": q("SELECT COALESCE(SUM(amount), 0) FROM payments"),
+            "codes_unused": q("SELECT COUNT(*) FROM codes WHERE redeemed_by IS NULL"),
+        }
+
+    @app.get("/admin/api/payments")
+    def payments(limit: int = 50, _=Depends(admin), con=Depends(get_db)):
+        rows = con.execute("SELECT * FROM payments ORDER BY id DESC LIMIT ?", (max(1, min(limit, 500)),)).fetchall()
+        return [dict(r) for r in rows]
+
+    # ---------- users ----------
+    @app.get("/admin/api/users")
+    def users(q: str = "", filter: str = "all", page: int = 0, _=Depends(admin), con=Depends(get_db)):
+        t = db.now()
+        where, args = [], []
+        q = q.strip().lstrip("#")
+        if q:
+            if q.isdigit():
+                where.append("id = ?"); args.append(int(q))
+            else:
+                where.append("note LIKE ?"); args.append(f"%{q}%")
+        if filter == "premium":
+            where.append("premium_until > ?"); args.append(t)
+        elif filter == "banned":
+            where.append("banned = 1")
+        sql = "SELECT * FROM users" + (" WHERE " + " AND ".join(where) if where else "")
+        rows = con.execute(sql + " ORDER BY id DESC LIMIT 51 OFFSET ?", (*args, max(0, page) * 50)).fetchall()
+        return {"users": [_user(u, t) for u in rows[:50]], "more": len(rows) > 50}
+
+    def load_user(con, user_id: int):
+        u = con.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        if u is None:
+            raise HTTPException(404, "no such user")
+        return u
+
+    def user_detail(con, user_id: int) -> dict:
+        u = load_user(con, user_id)
+        pays = con.execute("SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT 100", (user_id,)).fetchall()
+        return {**_user(u, db.now()), "payments": [dict(p) for p in pays]}
+
+    @app.get("/admin/api/users/{user_id}")
+    def user(user_id: int, _=Depends(admin), con=Depends(get_db)):
+        return user_detail(con, user_id)
+
+    @app.post("/admin/api/users/{user_id}/premium")
+    def grant(user_id: int, body: GrantIn, _=Depends(admin), con=Depends(get_db)):
+        load_user(con, user_id)
+        db.grant_premium(con, user_id, body.days, body.amount, body.note.strip())
+        syncer.kick()
+        return user_detail(con, user_id)
+
+    @app.post("/admin/api/users/{user_id}/revoke")
+    def revoke(user_id: int, _=Depends(admin), con=Depends(get_db)):
+        u = load_user(con, user_id)
+        t = db.now()
+        left = max(0, u["premium_until"] - t)
+        con.execute("UPDATE users SET premium_until = 0 WHERE id = ?", (user_id,))
+        if left:
+            con.execute("INSERT INTO payments (user_id, days, amount, note, source, created_at)"
+                        " VALUES (?, ?, 0, 'premium taken back', 'admin', ?)", (user_id, -((left + 86399) // 86400), t))
+        syncer.kick()
+        return user_detail(con, user_id)
+
+    @app.post("/admin/api/users/{user_id}/ban")
+    def ban(user_id: int, body: BanIn, _=Depends(admin), con=Depends(get_db)):
+        load_user(con, user_id)
+        con.execute("UPDATE users SET banned = ? WHERE id = ?", (int(body.banned), user_id))
+        syncer.kick()
+        return user_detail(con, user_id)
+
+    @app.post("/admin/api/users/{user_id}/note")
+    def note(user_id: int, body: NoteIn, _=Depends(admin), con=Depends(get_db)):
+        load_user(con, user_id)
+        con.execute("UPDATE users SET note = ? WHERE id = ?", (body.note.strip(), user_id))
+        return user_detail(con, user_id)
+
+    # ---------- codes ----------
+    @app.get("/admin/api/codes")
+    def codes(unused: bool = False, _=Depends(admin), con=Depends(get_db)):
+        sql = "SELECT * FROM codes" + (" WHERE redeemed_by IS NULL" if unused else "") + \
+              " ORDER BY created_at DESC, code LIMIT 300"
+        return [dict(r) for r in con.execute(sql)]
+
+    @app.post("/admin/api/codes")
+    def make_codes(body: CodesIn, _=Depends(admin), con=Depends(get_db)):
+        made, t = [], db.now()
+        while len(made) < body.count:
+            code = db.new_code()
+            try:
+                con.execute("INSERT INTO codes (code, days, created_at, note) VALUES (?, ?, ?, ?)",
+                            (code, body.days, t, body.note.strip()))
+                made.append(code)
+            except Exception:
+                continue
+        return {"codes": made, "days": body.days}
+
+    # ---------- servers ----------
+    @app.get("/admin/api/nodes")
+    def nodes(_=Depends(admin), con=Depends(get_db)):
+        out = []
+        for n in con.execute("SELECT * FROM nodes ORDER BY id"):
+            relays = [dict(id=r["id"], name=r["name"], host=r["host"], port=r["port"], enabled=bool(r["enabled"]))
+                      for r in con.execute("SELECT * FROM relays WHERE node_id = ? ORDER BY id", (n["id"],))]
+            out.append({
+                "id": n["id"], "name": n["name"], "country": n["country"], "tier": n["tier"],
+                "host": n["host"], "port": n["port"], "network": n["network"], "enabled": bool(n["enabled"]),
+                "direct": bool(n["direct"]), "users": n["user_count"], "last_sync": n["last_sync"],
+                "error": n["last_error"], "relays": relays,
+            })
+        return out

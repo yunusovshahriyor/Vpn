@@ -159,3 +159,87 @@ def test_migrates_old_database(tmp_path):
     n = con.execute("SELECT * FROM nodes").fetchone()
     assert (n["network"], n["fp"], n["direct"]) == ("tcp", "chrome", 1)
     db.init(con)   # idempotent
+
+
+def admin_client(path, monkeypatch, password="correct horse battery"):
+    from app import db as dbm
+    con = dbm.connect(path)
+    dbm.set_setting(con, "admin_user", "boss")
+    dbm.set_setting(con, "admin_password", dbm.hash_password(password))
+    con.close()
+    app = create_app(path, syncer=Syncer(path, transport=httpx.MockTransport(FakeAgent().handler)), run_sync=False)
+    return TestClient(app, base_url="https://testserver")   # the session cookie is Secure
+
+
+H = {"X-Sipar": "1"}
+
+
+def test_admin_login_and_grant(env, monkeypatch):
+    client, syncer, agent, path = env
+    register(client)                                     # user #1
+    a = admin_client(path, monkeypatch)
+
+    assert a.get("/admin").status_code == 200 and "app.js" in a.get("/admin").text
+    assert a.get("/admin/api/stats").status_code == 401
+    assert a.post("/admin/api/login", json={"username": "boss", "password": "wrong"}, headers=H).status_code == 401
+    assert a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}).status_code == 403
+    r = a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    assert r.status_code == 200 and "httponly" in r.headers["set-cookie"].lower()
+
+    assert a.get("/admin/api/stats").json()["users"] == 1
+    # POST without the header is refused even with a valid session (CSRF guard)
+    assert a.post("/admin/api/users/1/premium", json={"days": 30}).status_code == 403
+    u = a.post("/admin/api/users/1/premium", json={"days": 30, "amount": 199, "note": "SBP"}, headers=H).json()
+    assert u["premium_until"] > 0 and u["payments"][0]["amount"] == 199
+
+    acc = client.get("/v1/account", headers=register(client)).json()   # same device -> same user #1
+    assert acc["plan"] == "premium"
+    s = a.get("/admin/api/stats").json()
+    assert s["premium"] == 1 and s["revenue_month"] == 199 and s["payments_month"] == 1
+
+    assert a.get("/admin/api/users?q=1").json()["users"][0]["id"] == 1
+    assert a.get("/admin/api/users?filter=premium").json()["users"][0]["id"] == 1
+    a.post("/admin/api/users/1/note", json={"note": "@ali_tg"}, headers=H)
+    assert a.get("/admin/api/users?q=ali").json()["users"][0]["note"] == "@ali_tg"
+
+    u = a.post("/admin/api/users/1/revoke", json={}, headers=H).json()
+    assert u["premium_until"] == 0 and u["payments"][0]["days"] < 0
+    u = a.post("/admin/api/users/1/ban", json={"banned": True}, headers=H).json()
+    assert u["banned"] is True
+
+    codes = a.post("/admin/api/codes", json={"days": 30, "count": 3, "note": "tg"}, headers=H).json()["codes"]
+    assert len(codes) == 3 and len(a.get("/admin/api/codes?unused=true").json()) == 3
+    assert a.get("/admin/api/nodes").json()[0]["name"] == "Amsterdam"
+    assert a.get("/admin/api/users/999").status_code == 404
+
+    assert a.post("/admin/api/logout", json={}, headers=H).status_code == 200
+    assert a.get("/admin/api/stats").status_code == 401
+
+
+def test_admin_login_throttled(env, monkeypatch):
+    *_, path = env
+    a = admin_client(path, monkeypatch)
+    for _ in range(5):
+        assert a.post("/admin/api/login", json={"username": "boss", "password": "nope"}, headers=H).status_code == 401
+    # even the right password is refused while locked out
+    r = a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    assert r.status_code == 429
+
+
+def test_admin_without_password_configured(env):
+    client, *_ = env
+    c = TestClient(client.app, base_url="https://testserver")
+    r = c.post("/admin/api/login", json={"username": "admin", "password": "x"}, headers=H)
+    assert r.status_code == 409 and "set-admin" in r.json()["detail"]
+
+
+def test_code_redeem_is_logged(env, capsys):
+    client, *_ = env
+    h = register(client)
+    cli.main(["codes", "--days", "30"])
+    code = capsys.readouterr().out.strip().splitlines()[-1]
+    client.post("/v1/redeem", json={"code": code}, headers=h)
+    from app import db as dbm
+    con = dbm.connect(env[3])
+    row = con.execute("SELECT * FROM payments").fetchone()
+    assert (row["user_id"], row["days"], row["source"]) == (1, 30, "code")

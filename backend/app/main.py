@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import config, db
+from . import admin, config, db
 from .links import flag, server_name, vless_link
 from .sync import Syncer
 
@@ -119,6 +119,8 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
     class RedeemIn(BaseModel):
         code: str = Field(min_length=12, max_length=40)
 
+    admin.install(app, get_db, syncer)
+
     @app.get("/health")
     def health():
         return {"ok": True}
@@ -165,6 +167,8 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             new_until = max(t, user["premium_until"]) + row["days"] * 86400
             con.execute("UPDATE codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ?", (user["id"], t, code))
             con.execute("UPDATE users SET premium_until = ? WHERE id = ?", (new_until, user["id"]))
+            con.execute("INSERT INTO payments (user_id, days, amount, note, source, created_at)"
+                        " VALUES (?, ?, 0, ?, 'code', ?)", (user["id"], row["days"], code, t))
             con.execute("COMMIT")
         except BaseException:
             con.execute("ROLLBACK")

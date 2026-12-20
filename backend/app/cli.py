@@ -13,7 +13,8 @@ Admin commands (run on the backend server):
   sipar-admin list-codes [--unused]
   sipar-admin stats
   sipar-admin user <id>              show a user
-  sipar-admin give <id> --days 30    grant premium by hand
+  sipar-admin give <id> --days 30 [--amount 199] [--note "SBP"]   grant premium by hand
+  sipar-admin set-admin [--username admin]   login for the web panel https://<server>:8443/admin
   sipar-admin ban <id> | unban <id>
 
 <node-string> is printed by `install.sh install` on the VPN server.
@@ -22,7 +23,9 @@ A relay is a VPS inside Russia set up with `install.sh relay --to <exit-ip>`.
 import argparse
 import base64
 import datetime as dt
+import getpass
 import json
+import os
 import sys
 
 from . import db
@@ -67,6 +70,8 @@ def main(argv=None):
     sub.add_parser("stats")
     sub.add_parser("user").add_argument("id", type=int)
     g = sub.add_parser("give"); g.add_argument("id", type=int); g.add_argument("--days", type=int, required=True)
+    g.add_argument("--amount", type=int, default=0); g.add_argument("--note", default="")
+    sa = sub.add_parser("set-admin"); sa.add_argument("--username", default="admin")
     sub.add_parser("ban").add_argument("id", type=int)
     sub.add_parser("unban").add_argument("id", type=int)
 
@@ -187,12 +192,27 @@ def main(argv=None):
         print(f"premium until {fmt_time(u['premium_until']) if u['premium_until'] > t else '-'}, banned={bool(u['banned'])}")
 
     elif args.cmd == "give":
-        u = con.execute("SELECT premium_until FROM users WHERE id = ?", (args.id,)).fetchone()
-        if not u:
+        try:
+            until = db.grant_premium(con, args.id, args.days, args.amount, args.note, source="cli")
+        except KeyError:
             sys.exit("No such user")
-        until = max(t, u["premium_until"]) + args.days * 86400
-        con.execute("UPDATE users SET premium_until = ? WHERE id = ?", (until, args.id))
-        print(f"Premium until {fmt_time(until)}")
+        print(f"Premium until {fmt_time(until)}" if until else "Premium removed")
+
+    elif args.cmd == "set-admin":
+        username = args.username.strip()
+        if not username:
+            sys.exit("Username must not be empty")
+        password = getpass.getpass("New admin password (at least 10 characters): ")
+        if len(password) < 10:
+            sys.exit("Too short: use at least 10 characters")
+        if getpass.getpass("Repeat it: ") != password:
+            sys.exit("The two passwords differ")
+        db.set_setting(con, "admin_user", username)
+        db.set_setting(con, "admin_password", db.hash_password(password))
+        con.execute("DELETE FROM admin_sessions")   # log out everywhere
+        ip = os.environ.get("SIPAR_PUBLIC_IP", "<server-ip>")
+        port = os.environ.get("SIPAR_PORT", "8443")
+        print(f"Saved. Open https://{ip}:{port}/admin and log in as '{username}'.")
 
     elif args.cmd in ("ban", "unban"):
         con.execute("UPDATE users SET banned = ? WHERE id = ?", (1 if args.cmd == "ban" else 0, args.id))

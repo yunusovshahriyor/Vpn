@@ -1,4 +1,6 @@
 """SQLite storage. One file, WAL mode, no ORM."""
+import hashlib
+import hmac
 import secrets
 import sqlite3
 import time
@@ -45,6 +47,26 @@ CREATE TABLE IF NOT EXISTS relays (
     port     INTEGER NOT NULL,
     enabled  INTEGER NOT NULL DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token_hash TEXT PRIMARY KEY,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    ip         TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS payments (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    days       INTEGER NOT NULL,              -- negative = premium taken back
+    amount     INTEGER NOT NULL DEFAULT 0,    -- in rubles, 0 = free / unknown
+    note       TEXT NOT NULL DEFAULT '',
+    source     TEXT NOT NULL DEFAULT 'admin', -- admin | code | cli
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id);
 CREATE TABLE IF NOT EXISTS codes (
     code        TEXT PRIMARY KEY,
     days        INTEGER NOT NULL,
@@ -79,6 +101,48 @@ def init(con: sqlite3.Connection) -> None:
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
         if column not in have:
             con.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def get_setting(con, key: str, default: str = "") -> str:
+    row = con.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_setting(con, key: str, value: str) -> None:
+    con.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, value))
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    h = hashlib.scrypt(password.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
+    return f"scrypt${salt.hex()}${h.hex()}"
+
+
+def check_password(password: str, stored: str) -> bool:
+    try:
+        kind, salt, want = stored.split("$")
+        if kind != "scrypt":
+            return False
+        got = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1, dklen=32)
+        return hmac.compare_digest(got.hex(), want)
+    except ValueError:
+        return False
+
+
+def grant_premium(con, user_id: int, days: int, amount: int = 0, note: str = "", source: str = "admin") -> int:
+    """Adds (or with negative days removes) premium time and logs it. Returns the new premium_until."""
+    t = now()
+    u = con.execute("SELECT premium_until FROM users WHERE id = ?", (user_id,)).fetchone()
+    if u is None:
+        raise KeyError(user_id)
+    until = max(t, u["premium_until"]) + days * 86400
+    if until <= t:
+        until = 0
+    con.execute("UPDATE users SET premium_until = ? WHERE id = ?", (until, user_id))
+    con.execute("INSERT INTO payments (user_id, days, amount, note, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (user_id, days, max(0, amount), note, source, t))
+    return until
 
 
 def now() -> int:
