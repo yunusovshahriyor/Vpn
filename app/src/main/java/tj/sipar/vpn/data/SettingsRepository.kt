@@ -10,14 +10,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
-enum class Protocol(val label: String) { WIREGUARD("WireGuard"), OPENVPN("OpenVPN"), IKEV2("IKEv2") }
+
+const val FASTEST_ID = "auto"
 
 data class AppSettings(
-    val selectedServerId: String = ServerRepository.FASTEST_ID,
+    val selectedServerId: String = FASTEST_ID,
     val autoConnect: Boolean = false,
-    val killSwitch: Boolean = true,
-    val dnsLeakProtection: Boolean = true,
-    val protocol: Protocol = Protocol.WIREGUARD,
+    val bypassRu: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.DARK,
 )
 
@@ -27,10 +26,9 @@ class SettingsRepository(private val context: Context) {
     private object Keys {
         val server = stringPreferencesKey("server")
         val autoConnect = booleanPreferencesKey("auto_connect")
-        val killSwitch = booleanPreferencesKey("kill_switch")
-        val dns = booleanPreferencesKey("dns_leak")
-        val protocol = stringPreferencesKey("protocol")
+        val bypassRu = booleanPreferencesKey("bypass_ru")
         val theme = stringPreferencesKey("theme")
+        val links = stringPreferencesKey("server_links")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -38,11 +36,35 @@ class SettingsRepository(private val context: Context) {
         AppSettings(
             selectedServerId = p[Keys.server] ?: d.selectedServerId,
             autoConnect = p[Keys.autoConnect] ?: d.autoConnect,
-            killSwitch = p[Keys.killSwitch] ?: d.killSwitch,
-            dnsLeakProtection = p[Keys.dns] ?: d.dnsLeakProtection,
-            protocol = p[Keys.protocol]?.let { runCatching { Protocol.valueOf(it) }.getOrNull() } ?: d.protocol,
+            bypassRu = p[Keys.bypassRu] ?: d.bypassRu,
             themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
         )
+    }
+
+    /** Servers the user imported, stored as their share links (one per line). */
+    val servers: Flow<List<Server>> = context.dataStore.data.map { p ->
+        p[Keys.links].orEmpty().lines().filter { it.isNotBlank() }.mapNotNull { Server.fromLink(it) }
+    }
+
+    /** Adds new links, returns how many were actually new. */
+    suspend fun addLinks(links: List<String>): Int {
+        var added = 0
+        context.dataStore.edit { p ->
+            val current = p[Keys.links].orEmpty().lines().filter { it.isNotBlank() }
+            val fresh = links.map { it.trim() }.filter { it !in current }
+            added = fresh.size
+            p[Keys.links] = (current + fresh).joinToString("\n")
+        }
+        return added
+    }
+
+    suspend fun removeServer(id: String) {
+        context.dataStore.edit { p ->
+            val left = p[Keys.links].orEmpty().lines().filter { it.isNotBlank() }
+                .filterNot { Server.fromLink(it)?.id == id }
+            p[Keys.links] = left.joinToString("\n")
+            if (p[Keys.server] == id) p[Keys.server] = FASTEST_ID
+        }
     }
 
     private suspend fun <T> put(key: Preferences.Key<T>, value: T) {
@@ -51,8 +73,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setServer(id: String) = put(Keys.server, id)
     suspend fun setAutoConnect(v: Boolean) = put(Keys.autoConnect, v)
-    suspend fun setKillSwitch(v: Boolean) = put(Keys.killSwitch, v)
-    suspend fun setDnsLeakProtection(v: Boolean) = put(Keys.dns, v)
-    suspend fun setProtocol(v: Protocol) = put(Keys.protocol, v.name)
+    suspend fun setBypassRu(v: Boolean) = put(Keys.bypassRu, v)
     suspend fun setTheme(v: ThemeMode) = put(Keys.theme, v.name)
 }

@@ -10,17 +10,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.automirrored.rounded.AltRoute
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,10 +43,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tj.sipar.vpn.R
 import tj.sipar.vpn.data.AppSettings
-import tj.sipar.vpn.data.Protocol
 import tj.sipar.vpn.data.ThemeMode
 import tj.sipar.vpn.ui.components.SectionHeader
 
@@ -53,14 +54,13 @@ import tj.sipar.vpn.ui.components.SectionHeader
 fun SettingsScreen(
     settings: AppSettings,
     versionName: String,
+    coreVersion: String,
     onAutoConnect: (Boolean) -> Unit,
-    onKillSwitch: (Boolean) -> Unit,
-    onDnsLeak: (Boolean) -> Unit,
-    onProtocol: (Protocol) -> Unit,
+    onBypassRu: (Boolean) -> Unit,
+    onKillSwitch: () -> Unit,
     onTheme: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var protocolDialog by rememberSaveable { mutableStateOf(false) }
     var themeDialog by rememberSaveable { mutableStateOf(false) }
 
     val themeLabels = mapOf(
@@ -78,14 +78,9 @@ fun SettingsScreen(
         SettingsGroup {
             SwitchItem(Icons.Rounded.Bolt, stringResource(R.string.auto_connect), stringResource(R.string.auto_connect_desc), settings.autoConnect, onAutoConnect)
             Divider()
-            SwitchItem(Icons.Rounded.Lock, stringResource(R.string.kill_switch), stringResource(R.string.kill_switch_desc), settings.killSwitch, onKillSwitch)
+            SwitchItem(Icons.AutoMirrored.Rounded.AltRoute, stringResource(R.string.bypass_ru), stringResource(R.string.bypass_ru_desc), settings.bypassRu, onBypassRu)
             Divider()
-            ValueItem(Icons.Rounded.SettingsEthernet, stringResource(R.string.protocol), settings.protocol.label) { protocolDialog = true }
-        }
-
-        SectionHeader(stringResource(R.string.section_privacy))
-        SettingsGroup {
-            SwitchItem(Icons.Rounded.Dns, stringResource(R.string.dns_leak), stringResource(R.string.dns_leak_desc), settings.dnsLeakProtection, onDnsLeak)
+            ValueItem(Icons.Rounded.Lock, stringResource(R.string.kill_switch), stringResource(R.string.kill_switch_desc), onKillSwitch)
         }
 
         SectionHeader(stringResource(R.string.section_app))
@@ -93,19 +88,14 @@ fun SettingsScreen(
             ValueItem(Icons.Rounded.Palette, stringResource(R.string.theme), themeLabels.getValue(settings.themeMode)) { themeDialog = true }
             Divider()
             ValueItem(Icons.Rounded.Info, stringResource(R.string.version), versionName, onClick = null)
+            if (coreVersion.isNotBlank()) {
+                Divider()
+                ValueItem(Icons.Rounded.Memory, stringResource(R.string.core), coreVersion, onClick = null)
+            }
         }
         Spacer(Modifier.size(24.dp))
     }
 
-    if (protocolDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.protocol),
-            options = Protocol.entries.associateWith { it.label },
-            selected = settings.protocol,
-            onSelect = { onProtocol(it); protocolDialog = false },
-            onDismiss = { protocolDialog = false },
-        )
-    }
     if (themeDialog) {
         ChoiceDialog(
             title = stringResource(R.string.theme),
@@ -177,7 +167,14 @@ private fun ValueItem(icon: ImageVector, title: String, value: String, onClick: 
         ItemIcon(icon)
         Spacer(Modifier.width(14.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(max = 200.dp),
+        )
     }
 }
 

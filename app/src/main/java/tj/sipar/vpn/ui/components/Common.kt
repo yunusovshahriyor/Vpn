@@ -81,7 +81,7 @@ fun FlagBadge(flag: String, modifier: Modifier = Modifier, size: Int = 44) {
 @Composable
 fun SignalBars(level: Int, modifier: Modifier = Modifier) {
     val s = LocalStatusColors.current
-    val color = when (level) { 4, 3 -> s.protected; 2 -> s.connecting; else -> s.unprotected }
+    val color = when (level) { 4, 3 -> s.protected; 2 -> s.connecting; else -> s.unprotected }  // 0 bars = not measured
     Row(modifier.height(14.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
         for (i in 1..4) {
             Box(
@@ -96,10 +96,15 @@ fun SignalBars(level: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PingText(ms: Int) {
+fun PingText(ms: Int?) {
     val s = LocalStatusColors.current
-    val c = when { ms < 100 -> s.protected; ms < 180 -> s.connecting; else -> s.unprotected }
-    Text("$ms ms", color = c, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+    val c = when {
+        ms == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        ms < 300 -> s.protected
+        ms < 600 -> s.connecting
+        else -> s.unprotected
+    }
+    Text(if (ms == null) "— ms" else "$ms ms", color = c, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable

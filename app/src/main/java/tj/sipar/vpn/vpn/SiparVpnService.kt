@@ -7,10 +7,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.TrafficStats
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -22,88 +22,123 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import libv2ray.CoreCallbackHandler
+import libv2ray.CoreController
+import libv2ray.Libv2ray
 import tj.sipar.vpn.MainActivity
 import tj.sipar.vpn.R
 import tj.sipar.vpn.data.Server
-import tj.sipar.vpn.data.ServerRepository
+import tj.sipar.vpn.xray.XrayConfig
+import tj.sipar.vpn.xray.XrayCore
 
 /**
- * Android VpnService that owns the TUN interface.
+ * Owns the TUN interface and the Xray-core instance.
  *
- * DEMO MODE: the interface is created with a private /24 route only, so real
- * traffic still goes over the normal network and nothing is encrypted yet.
- * Next step: hand the TUN file descriptor to a protocol backend
- * (e.g. WireGuard `com.wireguard.android:tunnel`) and route 0.0.0.0/0.
+ * All device traffic (IPv4 + IPv6) is routed into the TUN; Xray reads it
+ * through its `tun` inbound and forwards it over VLESS (Reality/TLS).
+ * The app itself is excluded from the VPN so Xray's own sockets go
+ * straight to the server instead of looping back into the tunnel.
  */
 class SiparVpnService : VpnService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var tunnelJob: Job? = null
+    private val lock = Mutex()
+    private var statsJob: Job? = null
     private var tun: ParcelFileDescriptor? = null
+    private var core: CoreController? = null
+
+    private val callback = object : CoreCallbackHandler {
+        override fun startup(): Long = 0
+        override fun shutdown(): Long = 0
+        override fun onEmitStatus(code: Long, msg: String?): Long {
+            Log.i(TAG, "xray: $msg")
+            return 0
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_DISCONNECT) {
-            stopTunnel()
+            scope.launch { lock.withLock { stopTunnel() } }
             return START_NOT_STICKY
         }
-        val server = ServerRepository.byId(intent?.getStringExtra(EXTRA_SERVER_ID))
-        startTunnel(server)
-        return START_STICKY
+        val server = intent?.getStringExtra(EXTRA_LINK)?.let { Server.fromLink(it) }
+        if (server == null) {
+            VpnController.update(VpnState.Failed(getString(R.string.error_no_server)))
+            stopSelfCleanly()
+            return START_NOT_STICKY
+        }
+        val bypassRu = intent.getBooleanExtra(EXTRA_BYPASS_RU, true)
+        startInForeground(server)
+        scope.launch { lock.withLock { startTunnel(server, bypassRu) } }
+        return START_NOT_STICKY
     }
 
-    private fun startTunnel(server: Server) {
-        startInForeground(server)
-        tunnelJob?.cancel()
-        closeTun()
-        VpnController.update(VpnState.Connecting(server))
+    private fun startTunnel(server: Server, bypassRu: Boolean) {
+        stopCore()
+        VpnController.update(VpnState.Connecting(server.name))
+        try {
+            XrayCore.init(this)
+            val builder = Builder()
+                .setSession(server.name)
+                .setMtu(1500)
+                .addAddress("10.10.14.1", 30)
+                .addRoute("0.0.0.0", 0)
+                .addAddress("fd66:6f72:7072::1", 126)
+                .addRoute("::", 0)
+                .addDnsServer(XrayConfig.DNS_SERVER)
+                .addDisallowedApplication(packageName)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
+            val pfd = builder.establish() ?: error(getString(R.string.error_permission))
+            tun = pfd
 
-        tunnelJob = scope.launch {
-            try {
-                delay(1_200) // stands in for the protocol handshake
-                tun = Builder()
-                    .setSession("Sipar · ${server.city}")
-                    .addAddress(VIRTUAL_IP, 32)
-                    .addRoute("10.88.0.0", 24)
-                    .setMtu(1280)
-                    .establish()
-                    ?: error("VPN permission was revoked")
+            val controller = Libv2ray.newCoreController(callback)
+            controller.startLoop(XrayConfig.build(server.profile, tun = true, bypassRu = bypassRu), pfd.fd)
+            core = controller
 
-                VpnController.update(VpnState.Connected(server, System.currentTimeMillis(), VIRTUAL_IP))
-                measureTraffic()
-            } catch (t: Throwable) {
-                if (isActive) {
-                    VpnController.update(VpnState.Failed(t.message ?: "Unknown error"))
-                    stopSelfCleanly()
-                }
-            }
+            VpnController.update(VpnState.Connected(server.name, System.currentTimeMillis()))
+            statsJob = scope.launch { collectStats(controller) }
+        } catch (t: Throwable) {
+            Log.e(TAG, "start failed", t)
+            stopCore()
+            VpnController.update(VpnState.Failed(t.message ?: "Unknown error"))
+            stopSelfCleanly()
         }
     }
 
-    private suspend fun measureTraffic() {
-        val startRx = TrafficStats.getTotalRxBytes()
-        val startTx = TrafficStats.getTotalTxBytes()
-        var lastRx = startRx
-        var lastTx = startTx
+    /** Xray returns byte counters since the previous query: poll once a second. */
+    private suspend fun collectStats(controller: CoreController) {
+        var totalDown = 0L
+        var totalUp = 0L
         while (scope.isActive) {
             delay(1_000)
-            val rx = TrafficStats.getTotalRxBytes()
-            val tx = TrafficStats.getTotalTxBytes()
-            VpnController.updateTraffic(
-                Traffic(
-                    downBytesPerSec = (rx - lastRx).coerceAtLeast(0),
-                    upBytesPerSec = (tx - lastTx).coerceAtLeast(0),
-                    totalDown = (rx - startRx).coerceAtLeast(0),
-                    totalUp = (tx - startTx).coerceAtLeast(0),
-                )
-            )
-            lastRx = rx; lastTx = tx
+            var down = 0L
+            var up = 0L
+            controller.queryAllOutboundTrafficStats().split(';').forEach { entry ->
+                val parts = entry.split(',')
+                if (parts.size == 3) {
+                    val v = parts[2].toLongOrNull() ?: 0
+                    if (parts[1] == "downlink") down += v else if (parts[1] == "uplink") up += v
+                }
+            }
+            totalDown += down; totalUp += up
+            VpnController.updateTraffic(Traffic(down, up, totalDown, totalUp))
         }
+    }
+
+    private fun stopCore() {
+        statsJob?.cancel()
+        statsJob = null
+        runCatching { core?.stopLoop() }
+        core = null
+        runCatching { tun?.close() }
+        tun = null
     }
 
     private fun stopTunnel() {
         VpnController.update(VpnState.Disconnecting)
-        tunnelJob?.cancel()
-        closeTun()
+        stopCore()
         VpnController.updateTraffic(Traffic())
         VpnController.update(VpnState.Disconnected)
         stopSelfCleanly()
@@ -114,20 +149,15 @@ class SiparVpnService : VpnService() {
         stopSelf()
     }
 
-    private fun closeTun() {
-        runCatching { tun?.close() }
-        tun = null
-    }
-
     override fun onRevoke() {
-        stopTunnel()
-        super.onRevoke()
+        scope.launch { lock.withLock { stopTunnel() } }
     }
 
     override fun onDestroy() {
-        closeTun()
+        stopCore()
         scope.cancel()
         if (VpnController.state.value !is VpnState.Failed) {
+            VpnController.updateTraffic(Traffic())
             VpnController.update(VpnState.Disconnected)
         }
         super.onDestroy()
@@ -136,9 +166,8 @@ class SiparVpnService : VpnService() {
     // ---- Notification ---------------------------------------------------------
 
     private fun startInForeground(server: Server) {
-        val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW)
             )
         }
@@ -160,7 +189,7 @@ class SiparVpnService : VpnService() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_shield)
             .setContentTitle(getString(R.string.notif_title))
-            .setContentText("${server.flag} ${server.country} · ${server.city}")
+            .setContentText("${server.flag} ${server.name}")
             .setContentIntent(open)
             .addAction(0, getString(R.string.action_disconnect), disconnect)
             .setOngoing(true)
@@ -169,17 +198,19 @@ class SiparVpnService : VpnService() {
     }
 
     companion object {
+        private const val TAG = "SiparVpn"
         private const val CHANNEL_ID = "vpn_status"
         private const val NOTIF_ID = 42
-        private const val VIRTUAL_IP = "10.88.0.2"
         const val ACTION_CONNECT = "tj.sipar.vpn.CONNECT"
         const val ACTION_DISCONNECT = "tj.sipar.vpn.DISCONNECT"
-        const val EXTRA_SERVER_ID = "server_id"
+        const val EXTRA_LINK = "link"
+        const val EXTRA_BYPASS_RU = "bypass_ru"
 
-        fun connect(context: Context, serverId: String) {
+        fun connect(context: Context, server: Server, bypassRu: Boolean) {
             val i = Intent(context, SiparVpnService::class.java)
                 .setAction(ACTION_CONNECT)
-                .putExtra(EXTRA_SERVER_ID, serverId)
+                .putExtra(EXTRA_LINK, server.link)
+                .putExtra(EXTRA_BYPASS_RU, bypassRu)
             ContextCompat.startForegroundService(context, i)
         }
 

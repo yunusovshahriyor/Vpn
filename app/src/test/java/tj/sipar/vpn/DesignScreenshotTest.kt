@@ -14,7 +14,8 @@ import app.cash.paparazzi.Paparazzi
 import org.junit.Rule
 import org.junit.Test
 import tj.sipar.vpn.data.AppSettings
-import tj.sipar.vpn.data.ServerRepository
+import tj.sipar.vpn.data.FASTEST_ID
+import tj.sipar.vpn.data.Server
 import tj.sipar.vpn.data.ThemeMode
 import tj.sipar.vpn.ui.home.HomeScreen
 import tj.sipar.vpn.ui.servers.ServersScreen
@@ -28,7 +29,19 @@ class DesignScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, maxPercentDifference = 0.1)
 
-    private val server = ServerRepository.byId("de-fra")
+    private fun srv(flag: String, name: String, ping: Int?) = Server.fromLink(
+        "vless://8b3c9f0e-2a6d-4c1b-9e7f-1d2c3b4a5f60@203.0.113.10:443?security=reality&sni=www.microsoft.com" +
+            "&fp=chrome&pbk=abc&sid=01ab&flow=xtls-rprx-vision&type=tcp#" + java.net.URLEncoder.encode("$flag $name", "UTF-8")
+    )!!.copy(pingMs = ping)
+
+    private val servers = listOf(
+        srv("🇳🇱", "Amsterdam", 84),
+        srv("🇩🇪", "Frankfurt", 97),
+        srv("🇫🇮", "Helsinki", 121),
+        srv("🇹🇷", "Istanbul", 233),
+        srv("🇺🇸", "New York", null),
+    ).mapIndexed { i, s -> s.copy(id = "s$i") }
+    private val server = servers[1]
 
     private val fakeRegistry = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
@@ -45,33 +58,41 @@ class DesignScreenshotTest {
             }
         }
 
+    @Test fun home_empty() = snap {
+        HomeScreen(VpnState.Disconnected, Traffic(), null, false, {}, {}, {})
+    }
+
     @Test fun home_disconnected() = snap {
-        HomeScreen(VpnState.Disconnected, Traffic(), ServerRepository.fastest, true, {}, {}, {})
+        HomeScreen(VpnState.Disconnected, Traffic(), servers[0], true, {}, {}, {})
     }
 
     @Test fun home_connecting() = snap {
-        HomeScreen(VpnState.Connecting(server), Traffic(), server, false, {}, {}, {})
+        HomeScreen(VpnState.Connecting(server.name), Traffic(), server, false, {}, {}, {})
     }
 
     @Test fun home_connected() = snap {
         HomeScreen(
-            VpnState.Connected(server, System.currentTimeMillis() - 754_000, "10.88.0.2"),
+            VpnState.Connected(server.name, System.currentTimeMillis() - 754_000),
             Traffic(downBytesPerSec = 2_457_600, upBytesPerSec = 318_000), server, false, {}, {}, {},
         )
     }
 
     @Test fun home_connected_light() = snap(ThemeMode.LIGHT) {
         HomeScreen(
-            VpnState.Connected(server, System.currentTimeMillis() - 754_000, "10.88.0.2"),
+            VpnState.Connected(server.name, System.currentTimeMillis() - 754_000),
             Traffic(downBytesPerSec = 2_457_600, upBytesPerSec = 318_000), server, false, {}, {}, {},
         )
     }
 
+    @Test fun servers_empty() = snap {
+        ServersScreen(emptyList(), null, FASTEST_ID, false, {}, {}, {}, {})
+    }
+
     @Test fun servers() = snap {
-        ServersScreen(ServerRepository.servers, "de-fra", {})
+        ServersScreen(servers, servers[0], "s1", false, {}, {}, {}, {})
     }
 
     @Test fun settings() = snap {
-        SettingsScreen(AppSettings(), "0.1.0", {}, {}, {}, {}, {})
+        SettingsScreen(AppSettings(), "0.2.0", "Lib v40, Xray-core v26.3.27", {}, {}, {}, {})
     }
 }

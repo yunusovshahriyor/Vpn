@@ -23,9 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,7 +64,7 @@ import tj.sipar.vpn.vpn.VpnState
 fun HomeScreen(
     state: VpnState,
     traffic: Traffic,
-    server: Server,
+    server: Server?,
     isFastest: Boolean,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
@@ -138,8 +140,8 @@ fun HomeScreen(
             val sub = when (state) {
                 is VpnState.Connected -> null
                 is VpnState.Failed -> state.message
-                is VpnState.Connecting -> stringResource(R.string.securing_tunnel, state.server.city)
-                else -> stringResource(R.string.tap_to_connect)
+                is VpnState.Connecting -> stringResource(R.string.securing_tunnel, state.serverName)
+                else -> stringResource(if (server == null) R.string.add_server_first else R.string.tap_to_connect)
             }
             if (state is VpnState.Connected) {
                 ConnectionTimer(state.sinceMillis)
@@ -151,13 +153,19 @@ fun HomeScreen(
 
             PowerButton(
                 state = power,
-                onClick = { if (power == PowerState.OFF) requestConnect() else onDisconnect() },
+                onClick = {
+                    when {
+                        power != PowerState.OFF -> onDisconnect()
+                        server == null -> onOpenServers()
+                        else -> requestConnect()
+                    }
+                },
                 contentDescription = stringResource(if (power == PowerState.OFF) R.string.action_connect else R.string.action_disconnect),
             )
 
             if (state is VpnState.Connected) {
                 Text(
-                    stringResource(R.string.virtual_ip, state.virtualIp),
+                    stringResource(R.string.connected_via, state.serverName),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -175,13 +183,21 @@ fun HomeScreen(
 
             // ---- Location
             SectionHeader(stringResource(R.string.current_location), Modifier.fillMaxWidth())
-            ServerRow(
-                server = server,
-                onClick = onOpenServers,
-                title = if (isFastest) stringResource(R.string.fastest_location) else server.country,
-                subtitle = if (isFastest) "${server.country} · ${server.city}" else server.city,
-                showChevron = true,
-            )
+            if (server == null) {
+                Button(onClick = onOpenServers, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) {
+                    Icon(Icons.Rounded.Add, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.add_server))
+                }
+            } else {
+                ServerRow(
+                    server = server,
+                    onClick = onOpenServers,
+                    title = if (isFastest) stringResource(R.string.fastest_location) else server.name,
+                    subtitle = if (isFastest) server.name else server.subtitle,
+                    showChevron = true,
+                )
+            }
             Spacer(Modifier.height(24.dp))
         }
     }

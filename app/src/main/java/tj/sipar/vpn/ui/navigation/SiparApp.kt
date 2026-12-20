@@ -1,6 +1,12 @@
 package tj.sipar.vpn.ui.navigation
 
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalClipboardManager
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Settings
@@ -26,7 +32,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import tj.sipar.vpn.MainViewModel
 import tj.sipar.vpn.R
-import tj.sipar.vpn.data.ServerRepository
+import tj.sipar.vpn.data.FASTEST_ID
 import tj.sipar.vpn.ui.home.HomeScreen
 import tj.sipar.vpn.ui.servers.ServersScreen
 import tj.sipar.vpn.ui.settings.SettingsScreen
@@ -47,6 +53,11 @@ fun SiparApp(vm: MainViewModel) {
     val traffic by vm.traffic.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val server by vm.selectedServer.collectAsStateWithLifecycle()
+    val servers by vm.servers.collectAsStateWithLifecycle()
+    val pinging by vm.pinging.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
 
     fun go(route: String) = nav.navigate(route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -80,7 +91,7 @@ fun SiparApp(vm: MainViewModel) {
                     state = state,
                     traffic = traffic,
                     server = server,
-                    isFastest = settings.selectedServerId == ServerRepository.FASTEST_ID,
+                    isFastest = settings.selectedServerId == FASTEST_ID && servers.size > 1,
                     onConnect = vm::connect,
                     onDisconnect = vm::disconnect,
                     onOpenServers = { go(Tab.SERVERS.route) },
@@ -88,21 +99,37 @@ fun SiparApp(vm: MainViewModel) {
             }
             composable(Tab.SERVERS.route) {
                 ServersScreen(
-                    servers = vm.servers,
+                    servers = servers,
+                    fastest = vm.fastest(servers),
                     selectedId = settings.selectedServerId,
+                    pinging = pinging,
                     onSelect = { vm.selectServer(it); go(Tab.HOME.route) },
+                    onPaste = {
+                        val text = clipboard.getText()?.text.orEmpty()
+                        scope.launch {
+                            val added = vm.import(text)
+                            val msg = if (added > 0) context.getString(R.string.servers_added, added)
+                            else context.getString(R.string.no_links_found)
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onPing = vm::pingAll,
+                    onDelete = { vm.removeServer(it) },
                 )
             }
             composable(Tab.SETTINGS.route) {
-                val ctx = LocalContext.current
-                val version = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
+                val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
                 SettingsScreen(
                     settings = settings,
                     versionName = version,
+                    coreVersion = vm.xrayVersion,
                     onAutoConnect = { vm.setAutoConnect(it) },
-                    onKillSwitch = { vm.setKillSwitch(it) },
-                    onDnsLeak = { vm.setDnsLeakProtection(it) },
-                    onProtocol = { vm.setProtocol(it) },
+                    onBypassRu = { vm.setBypassRu(it) },
+                    onKillSwitch = {
+                        // Android enforces the kill switch itself:
+                        // "Always-on VPN" + "Block connections without VPN".
+                        runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                    },
                     onTheme = { vm.setTheme(it) },
                 )
             }

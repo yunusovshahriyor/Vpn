@@ -37,9 +37,24 @@ android {
     buildFeatures {
         compose = true
     }
+    // Xray ships one ~35 MB native library per CPU type: build one APK per ABI
+    // (plus a universal one) so users download only what their phone needs.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
 }
 
 dependencies {
+    // Xray-core (AndroidLibXrayLite, LGPL-3.0). Rebuild: scripts/build-libv2ray.sh
+    implementation(files("libs/libv2ray.aar"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -56,4 +71,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.json)
 }

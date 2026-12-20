@@ -3,12 +3,11 @@ package tj.sipar.vpn.vpn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import tj.sipar.vpn.data.Server
 
 sealed interface VpnState {
     data object Disconnected : VpnState
-    data class Connecting(val server: Server) : VpnState
-    data class Connected(val server: Server, val sinceMillis: Long, val virtualIp: String) : VpnState
+    data class Connecting(val serverName: String) : VpnState
+    data class Connected(val serverName: String, val sinceMillis: Long) : VpnState
     data object Disconnecting : VpnState
     data class Failed(val message: String) : VpnState
 }

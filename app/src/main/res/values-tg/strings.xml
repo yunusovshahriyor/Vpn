@@ -13,7 +13,6 @@
     <string name="status_failed">Пайвастшавӣ ноком шуд</string>
     <string name="tap_to_connect">Барои пайваст шудан тугмаро пахш кунед</string>
     <string name="securing_tunnel">Туннели бехатар бо %1$s сохта мешавад</string>
-    <string name="virtual_ip">IP-и виртуалӣ · %1$s</string>
     <string name="action_connect">Пайваст шудан</string>
     <string name="action_disconnect">Қатъ кардан</string>
 
@@ -24,23 +23,15 @@
 
     <string name="locations">Маконҳо</string>
     <string name="search_hint">Ҷустуҷӯи кишвар ё шаҳр</string>
-    <string name="filter_all">Ҳама</string>
-    <string name="filter_free">Ройгон</string>
-    <string name="filter_premium">Премиум</string>
     <string name="smart_location">Макони оқилона</string>
     <string name="all_locations">Ҳамаи маконҳо</string>
 
     <string name="settings">Танзимот</string>
     <string name="section_connection">Пайвастшавӣ</string>
-    <string name="section_privacy">Махфият</string>
     <string name="section_app">Барнома</string>
     <string name="auto_connect">Пайвастшавии худкор</string>
     <string name="auto_connect_desc">Ҳангоми кушодани барнома пайваст шавад</string>
     <string name="kill_switch">Kill switch</string>
-    <string name="kill_switch_desc">Агар VPN қатъ шавад, интернетро манъ кунад</string>
-    <string name="protocol">Протокол</string>
-    <string name="dns_leak">Ҳифз аз ихроҷи DNS</string>
-    <string name="dns_leak_desc">Дархостҳои DNS танҳо тавассути туннел</string>
     <string name="theme">Мавзӯъ</string>
     <string name="theme_system">Системавӣ</string>
     <string name="theme_dark">Торик</string>
@@ -49,4 +40,22 @@
 
     <string name="notif_channel">Ҳолати VPN</string>
     <string name="notif_title">Sipar VPN фаъол аст</string>
+    <string name="connected_via">Тавассути %1$s</string>
+    <string name="add_server">Илова кардани сервер</string>
+    <string name="add_server_first">Барои оғоз сервер илова кунед</string>
+    <string name="paste_link">Гузоштани линк</string>
+    <string name="test_ping">Санҷиши суръат</string>
+    <string name="no_servers_title">Ҳанӯз сервер нест</string>
+    <string name="no_servers_desc">Линки vless:// (ё матни обуна)-ро нусха бардоред ва «Гузоштани линк»-ро пахш кунед.</string>
+    <string name="servers_added">Серверҳо илова шуданд: %1$d</string>
+    <string name="no_links_found">Дар буфер линки нави vless:// ёфт нашуд</string>
+    <string name="long_press_hint">Барои нест кардан серверро дароз пахш кунед</string>
+    <string name="delete_server_title">Ин сервер нест карда шавад?</string>
+    <string name="delete">Нест кардан</string>
+    <string name="bypass_ru">Сайтҳои русӣ мустақим</string>
+    <string name="bypass_ru_desc">Бонкҳо, Госуслуги ва сайтҳои .ru бе VPN кушода мешаванд</string>
+    <string name="kill_switch_desc">Танзимоти система</string>
+    <string name="core">Ядро</string>
+    <string name="error_no_server">Сервер интихоб нашудааст</string>
+    <string name="error_permission">Иҷозати VPN бекор карда шуд</string>
 </resources>
