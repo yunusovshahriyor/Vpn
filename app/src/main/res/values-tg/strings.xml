@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sipar VPN</string>
+
+    <string name="tab_home">Асосӣ</string>
+    <string name="tab_servers">Маконҳо</string>
+    <string name="tab_settings">Танзимот</string>
+
+    <string name="status_protected">Ҳифзшуда</string>
+    <string name="status_connecting">Пайваст шуда истодааст…</string>
+    <string name="status_disconnecting">Қатъ шуда истодааст…</string>
+    <string name="status_unprotected">Ҳифз нашудааст</string>
+    <string name="status_failed">Пайвастшавӣ ноком шуд</string>
+    <string name="tap_to_connect">Барои пайваст шудан тугмаро пахш кунед</string>
+    <string name="securing_tunnel">Туннели бехатар бо %1$s сохта мешавад</string>
+    <string name="virtual_ip">IP-и виртуалӣ · %1$s</string>
+    <string name="action_connect">Пайваст шудан</string>
+    <string name="action_disconnect">Қатъ кардан</string>
+
+    <string name="download">Боргирӣ</string>
+    <string name="upload">Бор кардан</string>
+    <string name="current_location">Макони ҷорӣ</string>
+    <string name="fastest_location">Макони зудтарин</string>
+
+    <string name="locations">Маконҳо</string>
+    <string name="search_hint">Ҷустуҷӯи кишвар ё шаҳр</string>
+    <string name="filter_all">Ҳама</string>
+    <string name="filter_free">Ройгон</string>
+    <string name="filter_premium">Премиум</string>
+    <string name="smart_location">Макони оқилона</string>
+    <string name="all_locations">Ҳамаи маконҳо</string>
+
+    <string name="settings">Танзимот</string>
+    <string name="section_connection">Пайвастшавӣ</string>
+    <string name="section_privacy">Махфият</string>
+    <string name="section_app">Барнома</string>
+    <string name="auto_connect">Пайвастшавии худкор</string>
+    <string name="auto_connect_desc">Ҳангоми кушодани барнома пайваст шавад</string>
+    <string name="kill_switch">Kill switch</string>
+    <string name="kill_switch_desc">Агар VPN қатъ шавад, интернетро манъ кунад</string>
+    <string name="protocol">Протокол</string>
+    <string name="dns_leak">Ҳифз аз ихроҷи DNS</string>
+    <string name="dns_leak_desc">Дархостҳои DNS танҳо тавассути туннел</string>
+    <string name="theme">Мавзӯъ</string>
+    <string name="theme_system">Системавӣ</string>
+    <string name="theme_dark">Торик</string>
+    <string name="theme_light">Равшан</string>
+    <string name="version">Версия</string>
+
+    <string name="notif_channel">Ҳолати VPN</string>
+    <string name="notif_title">Sipar VPN фаъол аст</string>
+</resources>
