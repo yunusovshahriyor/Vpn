@@ -15,27 +15,50 @@
 - Пайвастшавии худкор, Kill switch (тавассути «Always-on VPN»-и Android), мавзӯи торик/равшан
 - Забонҳо: англисӣ ва тоҷикӣ
 
-## 1. Сервер бардоштан (5 дақиқа)
-VPS-и берун аз Россия (Нидерландия, Финляндия, Олмон, …) бо Ubuntu 22.04/24.04 гиред:
-
-```bash
-scp server/install.sh root@SERVER_IP:
-ssh root@SERVER_IP
-bash install.sh install                 # линк ва QR-код чоп мешавад
-bash install.sh add-user "Ali phone"    # калиди алоҳида барои ҳар корбар
-bash install.sh del-user "Ali phone"    # бекор кардани калид
-bash install.sh list
+## Архитектура
 ```
-Сайти «ниқоб» бо `--sni` иваз мешавад (пешфарз `www.microsoft.com`).
+ Барнома ──HTTPS (pin)──► Backend (FastAPI + SQLite)      ◄── sipar-admin (CLI)
+    │                        │  ҳар 30 с рӯйхати корбаронро мефиристад
+    │                        ▼
+    └──VLESS+Reality──► Сервери VPN: Xray + агент (калидҳоро бе restart илова/нест мекунад)
+```
+- Барнома бори аввал худкор сабт мешавад (бе парол) ва калиди шахсӣ мегирад.
+- **Ройгон:** серверҳои `free`. **Премиум:** ҳамаи серверҳо. Премиум бо **коди активатсия** фаъол мешавад.
+- Баъди тамом шудани премиум калид худкор аз серверҳои премиум нест мешавад.
 
-## 2. Барнома
-Линки `vless://...`-ро нусхабардорӣ кунед → **Маконҳо → 📋 Гузоштани линк** → тугмаи пайвастшавӣ.
+## 1. Backend (як бор)
+```bash
+curl -fsSLO https://raw.githubusercontent.com/yunusovshahriyor/Vpn/ccr-d5efb66f-tp8cp4/server/install-backend.sh
+sudo bash install-backend.sh install --buy-url https://t.me/YOUR_BOT_OR_ACCOUNT
+```
+Дар охир `sipar.apiUrl` ва `sipar.apiPin` чоп мешаванд: онҳоро ба `local.properties`
+(ё `gradle.properties`) гузоред ва барномаро созед. Бе онҳо барнома дар реҷаи «калидҳои худ» кор мекунад.
+
+## 2. Серверҳои VPN (барои ҳар сервер)
+```bash
+curl -fsSLO https://raw.githubusercontent.com/yunusovshahriyor/Vpn/ccr-d5efb66f-tp8cp4/server/install.sh
+sudo bash install.sh install                  # сервери премиум
+sudo bash install.sh install --limit 100mbit  # сервери ройгон (суръати умумӣ маҳдуд)
+```
+Дар охир фармони `sipar-admin add-node ...` чоп мешавад: онро дар сервери backend иҷро кунед
+(`--name`, `--country`, `--tier free|premium`-ро иваз кунед). Backend ва як сервери VPN метавонанд дар як VPS бошанд.
+
+## 3. Идоракунӣ (`sipar-admin` дар сервери backend)
+```bash
+sipar-admin stats                         # корбарон, премиум, кодҳо
+sipar-admin nodes                         # ҳолати серверҳо
+sipar-admin codes --days 30 --count 20    # кодҳои премиум барои фурӯш
+sipar-admin give 1042 --days 30           # премиум ба ID-и корбар (ID дар экрани Premium)
+sipar-admin ban 1042
+```
+Фурӯш: корбар пул мефиристад (карта/крипто/Telegram) → шумо код медиҳед → корбар онро дар **Premium** ворид мекунад.
 
 ## Сохтан
 ```bash
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ./gradlew assembleRelease      # барои нашр (бо калиди худ имзо кунед)
 ./gradlew testDebugUnitTest    # тестҳои парсер ва конфиг
+cd backend && pip install -r requirements.txt pytest && pytest   # тестҳои backend
 ./gradlew recordPaparazziDebug # скриншотҳои дизайн
 ```
 APK барои ҳар ABI алоҳида сохта мешавад (~20 MB release); `universal` барои ҳама телефонҳо.
@@ -50,14 +73,18 @@ app/src/main/java/tj/sipar/vpn/
 ├── data/     Server (аз линк), SettingsRepository (DataStore: танзимот + линкҳо)
 ├── xray/     VlessLink (парсер), XrayConfig (JSON), XrayCore (init, ping)
 ├── vpn/      SiparVpnService (TUN + Xray), VpnController (ҳолат)
+├── api/      ApiClient (HTTPS + pin), AccountRepository
 └── ui/       theme/ components/ home/ servers/ settings/ navigation/
-server/install.sh   насби Xray + Reality ва идоракунии корбарон
+backend/            API (FastAPI), sync бо агентҳо, sipar-admin
+node/agent.py       агенти сервери VPN (танҳо stdlib-и Python)
+server/install.sh   насби Xray + Reality + агент
+server/install-backend.sh   насби backend
 ```
 
 ## Қадамҳои навбатӣ
-1. Backend: ҳисоби корбарон, обуна (Free/Premium), URL-и обуна бо навсозии худкор.
-2. Пардохт (Telegram-бот / крипто), маҳдудияти реҷаи ройгон.
-3. Per-app (split tunneling), чанд сервер дар як обуна, QR-сканер.
+1. Telegram-бот: фурӯши худкори кодҳо (пардохт → код).
+2. Реклама дар реҷаи ройгон.
+3. Per-app (split tunneling), QR-сканер, панели веб барои админ.
 
 > ⚠️ Дар Россия рекламаи VPN манъ аст ва хизматрасонии VPN талаботи қонунӣ дорад.
 > Пеш аз фурӯш бо ҳуқуқшинос маслиҳат кунед.

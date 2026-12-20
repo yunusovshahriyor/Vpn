@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Sipar VPN — Xray VLESS + Reality server installer (Ubuntu 22.04/24.04, Debian 12).
+# Also installs the Sipar node agent, which lets the backend add/remove users.
 #
-#   sudo bash install.sh install [--sni www.microsoft.com] [--port 443]
+#   sudo bash install.sh install [--sni www.microsoft.com] [--port 443] [--limit 100mbit]
+#   sudo bash install.sh node-string         # print the line for `sipar-admin add-node` again
 #   sudo bash install.sh add-user <name>     # new key (one per follower / device)
 #   sudo bash install.sh del-user <name>
 #   sudo bash install.sh list                # print all links again
@@ -10,7 +12,10 @@
 # touching the others. Links are printed as text and as a QR code.
 set -euo pipefail
 
+RAW_BASE=${SIPAR_RAW_BASE:-https://raw.githubusercontent.com/yunusovshahriyor/Vpn/ccr-d5efb66f-tp8cp4}
 CONF=${SIPAR_CONF:-/usr/local/etc/xray/config.json}
+AGENT_PORT=8444
+LIMIT=""
 STATE=${SIPAR_STATE:-/usr/local/etc/xray/sipar.env}
 SNI=www.microsoft.com
 PORT=443
@@ -44,6 +49,7 @@ cmd_install() {
     case $1 in
       --sni) SNI=$2; shift 2 ;;
       --port) PORT=$2; shift 2 ;;
+      --limit) LIMIT=$2; shift 2 ;;
       *) die "unknown option $1" ;;
     esac
   done
@@ -72,6 +78,7 @@ ENV
   cat > "$CONF" <<JSON
 {
   "log": { "loglevel": "warning" },
+  "api": { "tag": "api", "listen": "127.0.0.1:10085", "services": ["HandlerService", "StatsService"] },
   "inbounds": [{
     "listen": "0.0.0.0", "port": $PORT, "protocol": "vless", "tag": "vless-in",
     "settings": { "clients": [{ "id": "$uuid", "flow": "xtls-rprx-vision", "email": "admin" }], "decryption": "none" },
@@ -104,9 +111,86 @@ SYS
   if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow "$PORT"/tcp >/dev/null; fi
   systemctl enable --now xray >/dev/null 2>&1
   systemctl restart xray
+  install_agent
+  [[ -n $LIMIT ]] && install_limit "$LIMIT"
   echo "Xray is running on port $PORT (mask: $SNI)."
   show "$uuid" "admin"
-  echo; echo "Copy the link, then in Sipar VPN: Locations → Paste link."
+  echo; echo "Manual use: copy the link above, then in Sipar VPN: Settings → Own key."
+  cmd_node_string
+}
+
+install_agent() {
+  echo "Installing Sipar node agent..."
+  mkdir -p /opt/sipar /etc/sipar
+  curl -fsSL "$RAW_BASE/node/agent.py" -o /opt/sipar/agent.py
+  # shellcheck disable=SC1090
+  source "$STATE"
+  if [[ ! -f /etc/sipar/agent.crt ]]; then
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+      -keyout /etc/sipar/agent.key -out /etc/sipar/agent.crt -subj "/CN=sipar-agent" \
+      -addext "subjectAltName=IP:$IP" 2>/dev/null
+    chmod 600 /etc/sipar/agent.key
+  fi
+  if [[ ! -f /etc/sipar/agent.env ]]; then
+    echo "AGENT_TOKEN=$(openssl rand -hex 24)" > /etc/sipar/agent.env
+    echo "AGENT_PORT=$AGENT_PORT" >> /etc/sipar/agent.env
+    chmod 600 /etc/sipar/agent.env
+  fi
+  cat > /etc/systemd/system/sipar-agent.service <<UNIT
+[Unit]
+Description=Sipar VPN node agent
+After=network-online.target xray.service
+
+[Service]
+EnvironmentFile=/etc/sipar/agent.env
+ExecStart=/usr/bin/python3 /opt/sipar/agent.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now sipar-agent >/dev/null 2>&1
+  systemctl restart sipar-agent
+  if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow "$AGENT_PORT"/tcp >/dev/null; fi
+}
+
+# Shapes all outgoing traffic of a free server with CAKE: total cap, fair share per user.
+install_limit() {
+  local rate=$1 dev
+  dev=$(ip route show default | awk '{print $5; exit}')
+  cat > /etc/systemd/system/sipar-limit.service <<UNIT
+[Unit]
+Description=Sipar bandwidth limit ($rate on $dev)
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/sbin/tc qdisc replace dev $dev root cake bandwidth $rate dual-dsthost
+ExecStop=/sbin/tc qdisc del dev $dev root
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now sipar-limit >/dev/null 2>&1 && echo "Bandwidth limit: $rate on $dev"
+}
+
+cmd_node_string() {
+  # shellcheck disable=SC1090
+  source "$STATE"
+  # shellcheck disable=SC1091
+  source /etc/sipar/agent.env
+  local ns
+  ns=$(jq -cn --arg host "$IP" --argjson port "$PORT" --arg sni "$SNI" --arg pbk "$PUB" --arg sid "$SID" \
+    --arg url "https://$IP:$AGENT_PORT" --arg tok "$AGENT_TOKEN" --rawfile cert /etc/sipar/agent.crt \
+    '{host:$host,port:$port,sni:$sni,pbk:$pbk,sid:$sid,flow:"xtls-rprx-vision",agent_url:$url,agent_token:$tok,agent_cert:$cert}' \
+    | base64 -w0)
+  echo
+  echo "=== Node string (keep it secret) — on the backend server run: ==="
+  echo "sipar-admin add-node $ns --name \"City\" --country NL --tier free"
 }
 
 cmd_add_user() {
@@ -139,5 +223,6 @@ case ${1:-} in
   add-user) shift; cmd_add_user "$@" ;;
   del-user) shift; cmd_del_user "$@" ;;
   list) cmd_list ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  node-string) cmd_node_string ;;
+  *) sed -n '2,15p' "$0"; exit 1 ;;
 esac

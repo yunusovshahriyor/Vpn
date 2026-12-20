@@ -1,9 +1,21 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.paparazzi)
 }
+
+// Backend connection, from gradle.properties or local.properties (printed by install-backend.sh):
+//   sipar.apiUrl=https://1.2.3.4:8443
+//   sipar.apiPin=<base64 SHA-256 of the backend certificate>
+// Leave empty to build a "manual keys only" app.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun siparProp(name: String): String =
+    (project.findProperty(name) as String?) ?: localProps.getProperty(name) ?: ""
 
 android {
     namespace = "tj.sipar.vpn"
@@ -13,8 +25,10 @@ android {
         applicationId = "tj.sipar.vpn"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.3.0"
+        buildConfigField("String", "API_URL", "\"${siparProp("sipar.apiUrl").trimEnd('/')}\"")
+        buildConfigField("String", "API_PIN", "\"${siparProp("sipar.apiPin")}\"")
     }
 
     buildTypes {
@@ -36,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     // Xray ships one ~35 MB native library per CPU type: build one APK per ABI
     // (plus a universal one) so users download only what their phone needs.

@@ -1,0 +1,135 @@
+package tj.sipar.vpn.api
+
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.X509TrustManager
+
+data class RemoteServer(
+    val id: Long,
+    val name: String,
+    val country: String,
+    val tier: String,
+    val locked: Boolean,
+    val link: String?,
+)
+
+data class Account(
+    val userId: Long,
+    val plan: String,
+    val premiumUntil: Long,
+    val servers: List<RemoteServer>,
+    val buyUrl: String,
+    val supportUrl: String,
+) {
+    val isPremium: Boolean get() = plan == "premium"
+
+    fun toJson(): String = JSONObject()
+        .put("user_id", userId).put("plan", plan).put("premium_until", premiumUntil)
+        .put("buy_url", buyUrl).put("support_url", supportUrl)
+        .put("servers", org.json.JSONArray(servers.map {
+            JSONObject().put("id", it.id).put("name", it.name).put("country", it.country)
+                .put("tier", it.tier).put("locked", it.locked).put("link", it.link ?: JSONObject.NULL)
+        }))
+        .toString()
+
+    companion object {
+        fun fromJson(json: String): Account = parse(JSONObject(json))
+
+        fun parse(o: JSONObject): Account {
+            val arr = o.optJSONArray("servers") ?: org.json.JSONArray()
+            return Account(
+                userId = o.optLong("user_id"),
+                plan = o.optString("plan", "free"),
+                premiumUntil = o.optLong("premium_until"),
+                servers = (0 until arr.length()).map { i ->
+                    val s = arr.getJSONObject(i)
+                    RemoteServer(
+                        id = s.getLong("id"),
+                        name = s.optString("name"),
+                        country = s.optString("country"),
+                        tier = s.optString("tier", "free"),
+                        locked = s.optBoolean("locked"),
+                        link = if (s.isNull("link")) null else s.optString("link"),
+                    )
+                },
+                buyUrl = o.optString("buy_url"),
+                supportUrl = o.optString("support_url"),
+            )
+        }
+    }
+}
+
+class ApiException(val status: Int, message: String) : Exception(message)
+
+/**
+ * Minimal HTTPS client for the Sipar backend. When [pin] is set, only the
+ * backend's own (self-signed) certificate is accepted: its SHA-256 must match.
+ */
+class ApiClient(private val baseUrl: String, private val pin: String) {
+
+    private val pinnedFactory: SSLSocketFactory? by lazy {
+        if (pin.isBlank()) return@lazy null
+        val tm = object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) =
+                throw CertificateException("not a server")
+
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                val leaf = chain?.firstOrNull() ?: throw CertificateException("empty chain")
+                val got = java.util.Base64.getEncoder()
+                    .encodeToString(MessageDigest.getInstance("SHA-256").digest(leaf.encoded))
+                if (got != pin) throw CertificateException("certificate pin mismatch")
+            }
+
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+        }
+        SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), SecureRandom()) }.socketFactory
+    }
+
+    fun register(deviceId: String): String =
+        request("POST", "/v1/register", null, JSONObject().put("device_id", deviceId)).getString("token")
+
+    fun account(token: String): Account = Account.parse(request("GET", "/v1/account", token, null))
+
+    fun redeem(token: String, code: String): Account =
+        Account.parse(request("POST", "/v1/redeem", token, JSONObject().put("code", code)))
+
+    private fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
+        val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
+        if (conn is HttpsURLConnection) {
+            pinnedFactory?.let { f ->
+                conn.sslSocketFactory = f
+                conn.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true } // pin is checked instead
+            }
+        }
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 20_000
+            conn.setRequestProperty("Accept", "application/json")
+            token?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val detail = runCatching { JSONObject(text).optString("detail") }.getOrNull().orEmpty()
+                throw ApiException(code, detail.ifBlank { "HTTP $code" })
+            }
+            return JSONObject(text)
+        } finally {
+            conn.disconnect()
+        }
+    }
+}

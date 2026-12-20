@@ -1,6 +1,10 @@
 package tj.sipar.vpn.ui.navigation
 
 import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import tj.sipar.vpn.ui.premium.PremiumScreen
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.padding
@@ -40,6 +44,7 @@ import tj.sipar.vpn.ui.settings.SettingsScreen
 private enum class Tab(val route: String, val icon: ImageVector, val label: Int) {
     HOME("home", Icons.Rounded.Shield, R.string.tab_home),
     SERVERS("servers", Icons.Rounded.Public, R.string.tab_servers),
+    PREMIUM("premium", Icons.Rounded.WorkspacePremium, R.string.tab_premium),
     SETTINGS("settings", Icons.Rounded.Settings, R.string.tab_settings),
 }
 
@@ -55,9 +60,29 @@ fun SiparApp(vm: MainViewModel) {
     val server by vm.selectedServer.collectAsStateWithLifecycle()
     val servers by vm.servers.collectAsStateWithLifecycle()
     val pinging by vm.pinging.collectAsStateWithLifecycle()
+    val account by vm.account.collectAsStateWithLifecycle()
+    val syncing by vm.syncing.collectAsStateWithLifecycle()
+    val syncError by vm.syncError.collectAsStateWithLifecycle()
+    val tabs = Tab.entries.filter { it != Tab.PREMIUM || vm.managedMode }
+
+    // Refresh plan + servers whenever the app comes back to the foreground.
+    LifecycleResumeEffect(Unit) {
+        vm.refreshAccount()
+        onPauseOrDispose { }
+    }
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+
+    val pasteKeys: () -> Unit = {
+        val text = clipboard.getText()?.text.orEmpty()
+        scope.launch {
+            val added = vm.import(text)
+            val msg = if (added > 0) context.getString(R.string.servers_added, added)
+            else context.getString(R.string.no_links_found)
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     fun go(route: String) = nav.navigate(route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -69,7 +94,7 @@ fun SiparApp(vm: MainViewModel) {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Tab.entries.forEach { tab ->
+                tabs.forEach { tab ->
                     NavigationBarItem(
                         selected = current == tab.route,
                         onClick = { go(tab.route) },
@@ -95,6 +120,8 @@ fun SiparApp(vm: MainViewModel) {
                     onConnect = vm::connect,
                     onDisconnect = vm::disconnect,
                     onOpenServers = { go(Tab.SERVERS.route) },
+                    plan = if (vm.managedMode) account?.plan ?: "free" else null,
+                    onOpenPremium = { go(Tab.PREMIUM.route) },
                 )
             }
             composable(Tab.SERVERS.route) {
@@ -104,17 +131,21 @@ fun SiparApp(vm: MainViewModel) {
                     selectedId = settings.selectedServerId,
                     pinging = pinging,
                     onSelect = { vm.selectServer(it); go(Tab.HOME.route) },
-                    onPaste = {
-                        val text = clipboard.getText()?.text.orEmpty()
-                        scope.launch {
-                            val added = vm.import(text)
-                            val msg = if (added > 0) context.getString(R.string.servers_added, added)
-                            else context.getString(R.string.no_links_found)
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onPaste = pasteKeys,
                     onPing = vm::pingAll,
                     onDelete = { vm.removeServer(it) },
+                    managedMode = vm.managedMode,
+                    syncing = syncing,
+                    syncError = syncError,
+                    onRetry = vm::refreshAccount,
+                    onLockedClick = { go(Tab.PREMIUM.route) },
+                )
+            }
+            composable(Tab.PREMIUM.route) {
+                PremiumScreen(
+                    account = account,
+                    onBuy = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                    onRedeem = vm::redeem,
                 )
             }
             composable(Tab.SETTINGS.route) {
@@ -131,6 +162,7 @@ fun SiparApp(vm: MainViewModel) {
                         runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
                     },
                     onTheme = { vm.setTheme(it) },
+                    onAddOwnKey = if (vm.managedMode) pasteKeys else null,
                 )
             }
         }

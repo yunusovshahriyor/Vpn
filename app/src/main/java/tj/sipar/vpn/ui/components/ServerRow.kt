@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
@@ -65,10 +66,14 @@ fun ServerRow(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                SignalBars(server.signal)
-                Spacer(Modifier.size(4.dp))
-                PingText(server.pingMs)
+            if (server.locked) {
+                Icon(Icons.Rounded.Lock, null, tint = Amber, modifier = Modifier.size(20.dp))
+            } else {
+                Column(horizontalAlignment = Alignment.End) {
+                    SignalBars(server.signal)
+                    Spacer(Modifier.size(4.dp))
+                    PingText(server.pingMs)
+                }
             }
             if (selected) {
                 Spacer(Modifier.width(12.dp))

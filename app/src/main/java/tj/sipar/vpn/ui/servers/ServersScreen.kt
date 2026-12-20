@@ -55,13 +55,27 @@ fun ServersScreen(
     onPing: () -> Unit,
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
+    managedMode: Boolean = false,
+    syncing: Boolean = false,
+    syncError: String? = null,
+    onRetry: () -> Unit = {},
+    onLockedClick: () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var toDelete by remember { mutableStateOf<Server?>(null) }
 
     val visible = servers
         .filter { query.isBlank() || it.name.contains(query, true) || it.profile.host.contains(query, true) }
-        .sortedBy { it.pingMs ?: Int.MAX_VALUE }
+        .sortedWith(compareBy<Server> { it.locked }.thenBy { it.pingMs ?: Int.MAX_VALUE })
+    val usableCount = servers.count { !it.locked }
+
+    @Composable
+    fun ServerItem(s: Server) = ServerRow(
+        server = s,
+        selected = !s.locked && (s.id == selectedId || (usableCount == 1 && selectedId == FASTEST_ID)),
+        onClick = { if (s.locked) onLockedClick() else onSelect(s.id) },
+        onLongClick = if (s.managed) null else ({ toDelete = s }),
+    )
 
     LazyColumn(
         modifier.fillMaxSize(),
@@ -71,24 +85,48 @@ fun ServersScreen(
         item {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.locations), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-                if (servers.isNotEmpty()) {
-                    FilledTonalIconButton(onClick = onPing, enabled = !pinging) {
-                        if (pinging) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                if (servers.isNotEmpty() || managedMode) {
+                    FilledTonalIconButton(onClick = { if (managedMode) onRetry() else onPing() }, enabled = !pinging && !syncing) {
+                        if (pinging || syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         else Icon(Icons.Rounded.Refresh, stringResource(R.string.test_ping))
                     }
                 }
-                FilledTonalIconButton(onClick = onPaste) {
-                    Icon(Icons.Rounded.ContentPaste, stringResource(R.string.paste_link))
+                if (!managedMode) {
+                    FilledTonalIconButton(onClick = onPaste) {
+                        Icon(Icons.Rounded.ContentPaste, stringResource(R.string.paste_link))
+                    }
                 }
             }
         }
 
+        if (syncError != null && managedMode) {
+            item {
+                Text(
+                    stringResource(R.string.sync_error, syncError),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+
         if (servers.isEmpty()) {
-            item { EmptyState(onPaste) }
+            if (managedMode) {
+                item {
+                    Text(
+                        stringResource(if (syncing) R.string.loading_servers else R.string.no_servers_managed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                item { EmptyState(onPaste) }
+            }
             return@LazyColumn
         }
 
-        item {
+        if (servers.size > 5) item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -104,7 +142,7 @@ fun ServersScreen(
                 ),
             )
         }
-        if (query.isBlank() && fastest != null && servers.size > 1) {
+        if (query.isBlank() && fastest != null && usableCount > 1) {
             item { SectionHeader(stringResource(R.string.smart_location)) }
             item {
                 ServerRow(
@@ -116,23 +154,30 @@ fun ServersScreen(
                 )
             }
         }
-        item { SectionHeader(stringResource(R.string.all_locations)) }
-        items(visible, key = { it.id }) { s ->
-            ServerRow(
-                server = s,
-                selected = s.id == selectedId || (servers.size == 1 && selectedId == FASTEST_ID),
-                onClick = { onSelect(s.id) },
-                onLongClick = { toDelete = s },
-            )
+
+        val free = visible.filter { it.managed && !it.premium }
+        val premium = visible.filter { it.managed && it.premium }
+        val own = visible.filter { !it.managed }
+        if (free.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.section_free)) }
+            items(free, key = { it.id }) { ServerItem(it) }
         }
-        item {
-            Text(
-                stringResource(R.string.long_press_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                textAlign = TextAlign.Center,
-            )
+        if (premium.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.section_premium)) }
+            items(premium, key = { it.id }) { ServerItem(it) }
+        }
+        if (own.isNotEmpty()) {
+            item { SectionHeader(stringResource(if (managedMode) R.string.section_own else R.string.all_locations)) }
+            items(own, key = { it.id }) { ServerItem(it) }
+            item {
+                Text(
+                    stringResource(R.string.long_press_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 

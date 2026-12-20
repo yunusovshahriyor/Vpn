@@ -1,0 +1,176 @@
+package tj.sipar.vpn.ui.premium
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import tj.sipar.vpn.R
+import tj.sipar.vpn.RedeemResult
+import tj.sipar.vpn.api.Account
+import tj.sipar.vpn.ui.theme.Amber
+import tj.sipar.vpn.ui.theme.LocalStatusColors
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+fun PremiumScreen(
+    account: Account?,
+    onBuy: (String) -> Unit,
+    onRedeem: suspend (String) -> RedeemResult,
+    modifier: Modifier = Modifier,
+) {
+    val premium = account?.isPremium == true
+    var code by rememberSaveable { mutableStateOf("") }
+    var busy by rememberSaveable { mutableStateOf(false) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
+    var success by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val status = LocalStatusColors.current
+    val okText = stringResource(R.string.code_activated)
+
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier.size(76.dp).clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Amber, MaterialTheme.colorScheme.secondary))),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.WorkspacePremium, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(42.dp)) }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(if (premium) R.string.premium_active else R.string.premium_title),
+            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        val until = account?.premiumUntil?.takeIf { premium }
+        if (until != null) {
+            Text(
+                stringResource(R.string.premium_until, DateFormat.getDateInstance(DateFormat.LONG).format(Date(until * 1000))),
+                style = MaterialTheme.typography.bodyLarge, color = status.protected,
+            )
+        } else {
+            Text(
+                stringResource(R.string.premium_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Benefit(Icons.Rounded.Public, stringResource(R.string.benefit_locations))
+                Benefit(Icons.Rounded.Bolt, stringResource(R.string.benefit_speed))
+                Benefit(Icons.Rounded.Block, stringResource(R.string.benefit_ads))
+                Benefit(Icons.Rounded.SupportAgent, stringResource(R.string.benefit_support))
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        val buyUrl = account?.buyUrl.orEmpty()
+        if (buyUrl.isNotBlank()) {
+            Button(onClick = { onBuy(buyUrl) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.medium) {
+                Text(stringResource(if (premium) R.string.extend_premium else R.string.buy_premium), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+
+        Text(stringResource(R.string.have_code), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = code,
+            onValueChange = { code = it.uppercase().take(24); message = null },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("SIPAR-XXXX-XXXX-XXXX") },
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = {
+                busy = true
+                scope.launch {
+                    when (val r = onRedeem(code)) {
+                        RedeemResult.Success -> { success = true; message = okText; code = "" }
+                        is RedeemResult.Error -> { success = false; message = r.message }
+                    }
+                    busy = false
+                }
+            },
+            enabled = !busy && code.count { it.isLetterOrDigit() } >= 12,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            else Text(stringResource(R.string.activate))
+        }
+        message?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = if (success) status.protected else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (account != null) {
+            Spacer(Modifier.height(24.dp))
+            Text(
+                stringResource(R.string.your_id, account.userId),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun Benefit(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Amber, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(Icons.Rounded.CheckCircle, null, tint = LocalStatusColors.current.protected, modifier = Modifier.size(18.dp))
+    }
+}

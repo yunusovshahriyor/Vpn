@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.AltRoute
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -60,6 +61,7 @@ fun SettingsScreen(
     onKillSwitch: () -> Unit,
     onTheme: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
+    onAddOwnKey: (() -> Unit)? = null,
 ) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -81,6 +83,10 @@ fun SettingsScreen(
             SwitchItem(Icons.AutoMirrored.Rounded.AltRoute, stringResource(R.string.bypass_ru), stringResource(R.string.bypass_ru_desc), settings.bypassRu, onBypassRu)
             Divider()
             ValueItem(Icons.Rounded.Lock, stringResource(R.string.kill_switch), stringResource(R.string.kill_switch_desc), onKillSwitch)
+            if (onAddOwnKey != null) {
+                Divider()
+                ValueItem(Icons.Rounded.VpnKey, stringResource(R.string.own_key), stringResource(R.string.paste_link), onAddOwnKey)
+            }
         }
 
         SectionHeader(stringResource(R.string.section_app))

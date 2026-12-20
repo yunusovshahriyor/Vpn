@@ -11,6 +11,10 @@ data class Server(
     val countryCode: String? = null,
     val pingMs: Int? = null,
     val premium: Boolean = false,
+    /** Premium location the current plan cannot use (no key). */
+    val locked: Boolean = false,
+    /** Comes from the backend (true) or from a key the user pasted (false). */
+    val managed: Boolean = false,
 ) {
     /** Emoji flag, or a globe when the country is unknown. */
     val flag: String
@@ -31,6 +35,18 @@ data class Server(
     val subtitle: String get() = profile.label
 
     companion object {
+        fun fromRemote(r: tj.sipar.vpn.api.RemoteServer): Server? {
+            val premium = r.tier == "premium"
+            val code = r.country.uppercase().takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } }
+            if (r.locked || r.link == null) {
+                return Server(
+                    id = "r${r.id}", name = r.name, link = "", countryCode = code, premium = premium, locked = true,
+                    managed = true, profile = VlessProfile(uuid = "", host = "", port = 443, security = "reality"),
+                )
+            }
+            return fromLink(r.link)?.copy(id = "r${r.id}", name = r.name, countryCode = code, premium = premium, managed = true)
+        }
+
         fun fromLink(link: String): Server? {
             val p = VlessLink.parse(link) ?: return null
             val (code, cleanName) = splitFlag(p.remark)

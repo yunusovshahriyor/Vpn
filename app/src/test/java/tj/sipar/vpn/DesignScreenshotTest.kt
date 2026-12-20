@@ -18,6 +18,7 @@ import tj.sipar.vpn.data.FASTEST_ID
 import tj.sipar.vpn.data.Server
 import tj.sipar.vpn.data.ThemeMode
 import tj.sipar.vpn.ui.home.HomeScreen
+import tj.sipar.vpn.ui.premium.PremiumScreen
 import tj.sipar.vpn.ui.servers.ServersScreen
 import tj.sipar.vpn.ui.settings.SettingsScreen
 import tj.sipar.vpn.ui.theme.SiparTheme
@@ -90,6 +91,35 @@ class DesignScreenshotTest {
 
     @Test fun servers() = snap {
         ServersScreen(servers, servers[0], "s1", false, {}, {}, {}, {})
+    }
+
+    private val managed = listOf(
+        srv("🇳🇱", "Amsterdam", 84).copy(id = "r1", managed = true),
+        srv("🇫🇮", "Helsinki", 121).copy(id = "r2", managed = true),
+        srv("🇩🇪", "Frankfurt", null).copy(id = "r3", managed = true, premium = true, locked = true),
+        srv("🇹🇷", "Istanbul", null).copy(id = "r4", managed = true, premium = true, locked = true),
+        srv("🇺🇸", "New York", null).copy(id = "r5", managed = true, premium = true, locked = true),
+    )
+
+    private val freeAccount = tj.sipar.vpn.api.Account(
+        userId = 1042, plan = "free", premiumUntil = 0, servers = emptyList(),
+        buyUrl = "https://t.me/example", supportUrl = "",
+    )
+
+    @Test fun servers_managed() = snap {
+        ServersScreen(managed, managed[0], FASTEST_ID, false, {}, {}, {}, {}, managedMode = true)
+    }
+
+    @Test fun home_free_plan() = snap {
+        HomeScreen(VpnState.Disconnected, Traffic(), managed[0], true, {}, {}, {}, plan = "free")
+    }
+
+    @Test fun premium_free() = snap {
+        PremiumScreen(freeAccount, {}, { RedeemResult.Success })
+    }
+
+    @Test fun premium_active() = snap {
+        PremiumScreen(freeAccount.copy(plan = "premium", premiumUntil = 1_800_000_000), {}, { RedeemResult.Success })
     }
 
     @Test fun settings() = snap {

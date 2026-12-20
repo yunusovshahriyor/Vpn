@@ -10,6 +10,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -17,6 +18,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import tj.sipar.vpn.api.Account
+import tj.sipar.vpn.api.AccountRepository
+import tj.sipar.vpn.api.ApiException
 import tj.sipar.vpn.data.AppSettings
 import tj.sipar.vpn.data.FASTEST_ID
 import tj.sipar.vpn.data.Server
@@ -29,8 +33,17 @@ import tj.sipar.vpn.vpn.VpnState
 import tj.sipar.vpn.xray.VlessLink
 import tj.sipar.vpn.xray.XrayCore
 
+sealed interface RedeemResult {
+    data object Success : RedeemResult
+    data class Error(val message: String) : RedeemResult
+}
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = SettingsRepository(app)
+    private val accounts = AccountRepository(app)
+
+    /** Built with a backend: servers and plans come from it. */
+    val managedMode: Boolean = accounts.enabled
 
     val state: StateFlow<VpnState> = VpnController.state
     val traffic: StateFlow<Traffic> = VpnController.traffic
@@ -38,13 +51,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val settings: StateFlow<AppSettings> =
         repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
+    val account: StateFlow<Account?> = accounts.account.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _syncing = MutableStateFlow(false)
+    val syncing: StateFlow<Boolean> = _syncing.asStateFlow()
+    private val _syncError = MutableStateFlow<String?>(null)
+    val syncError: StateFlow<String?> = _syncError.asStateFlow()
+
     /** id -> latency in ms; -1 = unreachable. */
     private val pings = MutableStateFlow<Map<String, Int>>(emptyMap())
     private val _pinging = MutableStateFlow(false)
     val pinging: StateFlow<Boolean> = _pinging
 
-    val servers: StateFlow<List<Server>> = combine(repo.servers, pings) { list, p ->
-        list.map { s -> s.copy(pingMs = p[s.id]?.takeIf { it >= 0 }) }
+    val servers: StateFlow<List<Server>> = combine(repo.servers, account, pings) { own, acc, p ->
+        val managed = acc?.servers.orEmpty().mapNotNull { Server.fromRemote(it) }
+        (managed + own).map { s -> s.copy(pingMs = p[s.id]?.takeIf { it >= 0 }) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val selectedServer: StateFlow<Server?> = combine(servers, settings) { list, s -> resolve(list, s.selectedServerId) }
@@ -54,20 +75,57 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
+            if (managedMode) doRefresh()
             val s = repo.settings.first()
-            val list = repo.servers.first()
-            if (s.autoConnect && list.isNotEmpty() && state.value == VpnState.Disconnected &&
+            if (s.autoConnect && servers.value.any { !it.locked } && state.value == VpnState.Disconnected &&
                 VpnService.prepare(getApplication()) == null
             ) connect()
-            if (list.isNotEmpty()) pingAll()
+            pingAll()
         }
     }
 
-    /** The fastest server is the one with the lowest measured latency. */
-    fun fastest(list: List<Server>): Server? = list.filter { it.pingMs != null }.minByOrNull { it.pingMs!! } ?: list.firstOrNull()
+    private fun usable(list: List<Server>) = list.filter { !it.locked }
+
+    /** Lowest measured latency among the servers this plan may use; backend servers first. */
+    fun fastest(list: List<Server>): Server? {
+        val ok = usable(list)
+        return ok.filter { it.pingMs != null }.minByOrNull { it.pingMs!! }
+            ?: ok.firstOrNull { it.managed } ?: ok.firstOrNull()
+    }
 
     private fun resolve(list: List<Server>, id: String): Server? =
-        if (id == FASTEST_ID) fastest(list) else list.firstOrNull { it.id == id } ?: fastest(list)
+        if (id == FASTEST_ID) fastest(list) else list.firstOrNull { it.id == id && !it.locked } ?: fastest(list)
+
+    /** Re-reads plan and server list from the backend, then re-measures latency. */
+    fun refreshAccount() {
+        if (!managedMode || _syncing.value) return
+        viewModelScope.launch {
+            doRefresh()
+            pingAll()
+        }
+    }
+
+    private suspend fun doRefresh() {
+        _syncing.value = true
+        try {
+            accounts.refresh()
+            _syncError.value = null
+        } catch (e: Exception) {
+            _syncError.value = e.message ?: e.javaClass.simpleName
+        } finally {
+            _syncing.value = false
+        }
+    }
+
+    suspend fun redeem(code: String): RedeemResult = try {
+        accounts.redeem(code.trim())
+        pingAll()
+        RedeemResult.Success
+    } catch (e: ApiException) {
+        RedeemResult.Error(e.message ?: "Error ${e.status}")
+    } catch (e: Exception) {
+        RedeemResult.Error(e.message ?: e.javaClass.simpleName)
+    }
 
     fun connect() {
         val server = selectedServer.value ?: return
@@ -85,7 +143,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Imports links from pasted text; returns the number of new servers. */
+    /** Imports own keys from pasted text; returns the number of new servers. */
     suspend fun import(text: String): Int {
         val links = VlessLink.extractLinks(text)
         if (links.isEmpty()) return 0
@@ -101,7 +159,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             _pinging.value = true
             val limit = Semaphore(4)
-            repo.servers.first().map { s ->
+            usable(servers.value).map { s ->
                 async {
                     limit.withPermit {
                         val ms = XrayCore.measureDelay(getApplication(), s.profile) ?: -1
