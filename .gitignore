@@ -13,3 +13,8 @@ __pycache__/
 *.pyc
 *.db
 .venv/
+
+# signing keys never go into git
+*.p12
+*.jks
+*.keystore

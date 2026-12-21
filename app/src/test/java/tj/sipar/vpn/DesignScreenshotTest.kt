@@ -143,4 +143,13 @@ class DesignScreenshotTest {
             plan = "premium", showLocation = false,
         )
     }
+
+    @Test fun premium_google_tg() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "tg"))
+        snap { PremiumScreen(freeAccount.copy(googleEnabled = true), {}, { RedeemResult.Success }, onGoogleSignIn = { null }) }
+    }
+
+    @Test fun settings_google() = snap {
+        SettingsScreen(AppSettings(), "0.9.0", "", {}, {}, {}, {}, language = "", onLanguage = {}, googleEmail = "user@gmail.com")
+    }
 }

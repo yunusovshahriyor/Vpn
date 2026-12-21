@@ -40,6 +40,7 @@ def _user(u, t: int) -> dict:
         "last_seen": u["last_seen"],
         "premium_until": u["premium_until"] if u["premium_until"] > t else 0,
         "trial": db.is_trial(u, t),
+        "email": u["email"] or "",
         "banned": bool(u["banned"]),
         "note": u["note"],
     }
@@ -199,7 +200,7 @@ def install(app: FastAPI, get_db, syncer) -> None:
             if q.isdigit():
                 where.append("id = ?"); args.append(int(q))
             else:
-                where.append("note LIKE ?"); args.append(f"%{q}%")
+                where.append("(note LIKE ? OR email LIKE ?)"); args += [f"%{q}%", f"%{q}%"]
         if filter == "premium":
             where.append("premium_until > ? AND premium_until != trial_until"); args.append(t)
         elif filter == "trial":

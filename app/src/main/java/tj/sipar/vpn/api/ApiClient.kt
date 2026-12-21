@@ -30,12 +30,17 @@ data class Account(
     val supportUrl: String,
     /** Premium comes only from the welcome trial a new phone gets. */
     val trial: Boolean = false,
+    /** Google account the user signed in with, "" if none. */
+    val email: String = "",
+    /** The backend accepts Google sign-in. */
+    val googleEnabled: Boolean = false,
 ) {
     val isPremium: Boolean get() = plan == "premium"
 
     fun toJson(): String = JSONObject()
         .put("user_id", userId).put("plan", plan).put("premium_until", premiumUntil)
         .put("buy_url", buyUrl).put("support_url", supportUrl).put("trial", trial)
+        .put("email", email).put("google_enabled", googleEnabled)
         .put("servers", org.json.JSONArray(servers.map {
             JSONObject().put("id", it.id).put("name", it.name).put("country", it.country)
                 .put("tier", it.tier).put("locked", it.locked).put("link", it.link ?: JSONObject.NULL)
@@ -52,6 +57,8 @@ data class Account(
                 plan = o.optString("plan", "free"),
                 premiumUntil = o.optLong("premium_until"),
                 trial = o.optBoolean("trial"),
+                email = o.optString("email"),
+                googleEnabled = o.optBoolean("google_enabled"),
                 servers = (0 until arr.length()).map { i ->
                     val s = arr.getJSONObject(i)
                     RemoteServer(
@@ -103,6 +110,12 @@ class ApiClient(private val baseUrl: String, private val pin: String) {
 
     fun redeem(token: String, code: String): Account =
         Account.parse(request("POST", "/v1/redeem", token, JSONObject().put("code", code)))
+
+    /** Returns a new token when this phone switched to the Google account's existing account. */
+    fun google(token: String, idToken: String): String? {
+        val o = request("POST", "/v1/google", token, JSONObject().put("id_token", idToken))
+        return if (o.isNull("token")) null else o.getString("token")
+    }
 
     private fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
         val conn = URL(baseUrl + path).openConnection() as HttpURLConnection

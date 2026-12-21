@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +67,9 @@ fun SettingsScreen(
     onAddOwnKey: (() -> Unit)? = null,
     language: String = "",
     onLanguage: ((String) -> Unit)? = null,
+    /** Optional Google account: null hides the row, "" = not signed in. */
+    googleEmail: String? = null,
+    onGoogle: () -> Unit = {},
 ) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) }
@@ -92,6 +96,17 @@ fun SettingsScreen(
             if (onAddOwnKey != null) {
                 Divider()
                 ValueItem(Icons.Rounded.VpnKey, stringResource(R.string.own_key), stringResource(R.string.paste_link), onAddOwnKey)
+            }
+        }
+
+        if (googleEmail != null) {
+            SectionHeader(stringResource(R.string.google_account))
+            SettingsGroup {
+                if (googleEmail.isBlank()) {
+                    ValueItem(Icons.Rounded.AccountCircle, stringResource(R.string.google_sign_in), "", onGoogle)
+                } else {
+                    ValueItem(Icons.Rounded.AccountCircle, "Google", googleEmail, onClick = null)
+                }
             }
         }
 

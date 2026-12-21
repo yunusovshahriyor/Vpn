@@ -66,4 +66,10 @@ class AccountRepository(private val context: Context) {
     suspend fun refresh(): Account = withToken { api.account(it) }.also { save(it) }
 
     suspend fun redeem(code: String): Account = withToken { api.redeem(it, code) }.also { save(it) }
+
+    suspend fun signInWithGoogle(idToken: String): Account {
+        val newToken = withToken { api.google(it, idToken) }
+        if (newToken != null) context.accountStore.edit { it[Keys.token] = newToken }
+        return refresh()
+    }
 }

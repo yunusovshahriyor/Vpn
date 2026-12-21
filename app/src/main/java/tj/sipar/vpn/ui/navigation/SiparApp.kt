@@ -36,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import tj.sipar.vpn.MainViewModel
+import tj.sipar.vpn.RedeemResult
 import tj.sipar.vpn.R
 import tj.sipar.vpn.data.FASTEST_ID
 import tj.sipar.vpn.ui.home.HomeScreen
@@ -87,6 +88,19 @@ fun SiparApp(vm: MainViewModel) {
             else context.getString(R.string.no_links_found)
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    val account0 = account
+    val googleShown = vm.managedMode && tj.sipar.vpn.api.GoogleSignIn.configured && account0?.googleEnabled == true
+    val googleSignIn: suspend () -> RedeemResult? = {
+        val activity = context.findActivity()
+        val r = if (activity == null) null else vm.signInWithGoogle(activity)
+        if (r == RedeemResult.Success) {
+            vm.account.value?.email?.takeIf { it.isNotBlank() }?.let {
+                Toast.makeText(context, context.getString(R.string.google_signed_in, it), Toast.LENGTH_SHORT).show()
+            }
+        }
+        r
     }
 
     fun go(route: String) = nav.navigate(route) {
@@ -157,6 +171,7 @@ fun SiparApp(vm: MainViewModel) {
                     account = account,
                     onBuy = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
                     onRedeem = vm::redeem,
+                    onGoogleSignIn = if (googleShown) googleSignIn else null,
                 )
             }
             composable(Tab.SETTINGS.route) {
@@ -176,6 +191,14 @@ fun SiparApp(vm: MainViewModel) {
                     onAddOwnKey = if (vm.managedMode) pasteKeys else null,
                     language = remember { tj.sipar.vpn.data.AppLanguage.current(context) },
                     onLanguage = { tag -> context.findActivity()?.let { tj.sipar.vpn.data.AppLanguage.set(it, tag) } },
+                    googleEmail = if (googleShown) account0?.email.orEmpty() else null,
+                    onGoogle = {
+                        scope.launch {
+                            (googleSignIn() as? RedeemResult.Error)?.let {
+                                Toast.makeText(context, it.message, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
                 )
             }
         }

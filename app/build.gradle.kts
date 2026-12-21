@@ -11,6 +11,10 @@ plugins {
 //   sipar.apiUrl=https://1.2.3.4:8443
 //   sipar.apiPin=<base64 SHA-256 of the backend certificate>
 // Leave empty to build a "manual keys only" app.
+//   sipar.googleClientId=<OAuth "Web application" client ID>  (optional Google sign-in)
+// Release signing (keep the keystore forever: a lost key means users must reinstall):
+//   sipar.keystore=/path/to/sipar-release.p12  sipar.keystorePassword=…  sipar.keyAlias=sipar
+//   (or the password in the SIPAR_KEYSTORE_PASSWORD environment variable)
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
@@ -25,16 +29,32 @@ android {
         applicationId = "tj.sipar.vpn"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 9
+        versionName = "0.9.0"
         buildConfigField("String", "API_URL", "\"${siparProp("sipar.apiUrl").trimEnd('/')}\"")
         buildConfigField("String", "API_PIN", "\"${siparProp("sipar.apiPin")}\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${siparProp("sipar.googleClientId")}\"")
+    }
+
+    val keystore = siparProp("sipar.keystore")
+    signingConfigs {
+        if (keystore.isNotBlank()) create("release") {
+            storeFile = file(keystore)
+            // The password may also come from the SIPAR_KEYSTORE_PASSWORD environment variable.
+            val pw = siparProp("sipar.keystorePassword").ifBlank { System.getenv("SIPAR_KEYSTORE_PASSWORD").orEmpty() }
+            storePassword = pw
+            keyAlias = siparProp("sipar.keyAlias").ifBlank { "sipar" }
+            keyPassword = pw
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            // R8 stays off until a minified build has been tried on a real phone: the
+            // Xray native library is ~35 MB anyway, the Kotlin code is a small part.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -84,6 +104,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.json)

@@ -95,6 +95,8 @@ MIGRATIONS = [
     # End of the welcome trial. While premium_until still equals it, the premium is the
     # trial alone; any grant or code moves premium_until past it.
     ("users", "trial_until", "INTEGER NOT NULL DEFAULT 0"),
+    ("users", "google_sub", "TEXT"),                         # optional Google account (its stable id)
+    ("users", "email", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -104,6 +106,11 @@ def init(con: sqlite3.Connection) -> None:
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
         if column not in have:
             con.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub) WHERE google_sub IS NOT NULL")
+    # Every phone that ever registered. A phone gets the welcome trial only once, even
+    # after its account moved to another phone by Google sign-in.
+    con.execute("CREATE TABLE IF NOT EXISTS seen_devices (device_id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL)")
+    con.execute("INSERT OR IGNORE INTO seen_devices SELECT device_id, created_at FROM users")
 
 
 def get_setting(con, key: str, default: str = "") -> str:

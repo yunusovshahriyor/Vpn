@@ -90,4 +90,9 @@
     <string name="language_system">Мисли система</string>
     <string name="trial_active">Давраи ройгон фаъол аст</string>
     <string name="trial_until">Премиум ройгон то %1$s</string>
+    <string name="google_sign_in">Ворид шудан бо Google</string>
+    <string name="google_sign_in_desc">Ихтиёрӣ. Агар телефонро иваз ё сброс кунед, Премиум нигоҳ дошта мешавад.</string>
+    <string name="google_account">Аккаунти Google</string>
+    <string name="google_signed_in">Шумо ҳамчун %1$s ворид шудед</string>
+    <string name="google_not_signed">Ворид нашудаед</string>
 </resources>

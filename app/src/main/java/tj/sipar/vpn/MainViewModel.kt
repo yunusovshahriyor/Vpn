@@ -127,6 +127,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         RedeemResult.Error(e.message ?: e.javaClass.simpleName)
     }
 
+    /** Optional Google account: null when the user closed Google's sheet. */
+    suspend fun signInWithGoogle(activity: android.app.Activity): RedeemResult? = try {
+        val idToken = tj.sipar.vpn.api.GoogleSignIn.idToken(activity)
+        if (idToken == null) null else {
+            val wasOn = state.value is tj.sipar.vpn.vpn.VpnState.Connected
+            val oldLink = selectedServer.value?.link
+            accounts.signInWithGoogle(idToken)
+            // Moving to an existing account changes the VPN key: reconnect with the new one.
+            if (wasOn) {
+                kotlinx.coroutines.withTimeoutOrNull(5_000) { selectedServer.first { it != null && it.link != oldLink } }
+                    ?.let { connect() }
+            }
+            pingAll()
+            RedeemResult.Success
+        }
+    } catch (e: ApiException) {
+        RedeemResult.Error(e.message ?: "Error ${e.status}")
+    } catch (e: Exception) {
+        RedeemResult.Error(e.message ?: e.javaClass.simpleName)
+    }
+
     fun connect() {
         val server = selectedServer.value ?: return
         SiparVpnService.connect(getApplication(), server, settings.value.bypassRu)

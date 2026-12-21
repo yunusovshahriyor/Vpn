@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import admin, config, db
+from . import admin, config, db, google_auth
 from .links import flag, server_name, vless_link
 from .sync import Syncer
 
@@ -109,6 +109,8 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "plan": "premium" if premium else "free",
             "premium_until": user["premium_until"] if premium else 0,
             "trial": db.is_trial(user, t),
+            "email": user["email"] or "",
+            "google_enabled": bool(google_auth.client_ids()),
             "servers": servers,
             "buy_url": config.BUY_URL,
             "support_url": config.SUPPORT_URL,
@@ -116,6 +118,9 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
 
     class RegisterIn(BaseModel):
         device_id: str = Field(min_length=8, max_length=128)
+
+    class GoogleIn(BaseModel):
+        id_token: str = Field(min_length=20, max_length=4096)
 
     class RedeemIn(BaseModel):
         code: str = Field(min_length=12, max_length=40)
@@ -142,8 +147,11 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
                         (hash_token(token), t, existing["id"]))
         else:
             # A new phone gets the welcome trial. ANDROID_ID survives reinstalls, so
-            # reinstalling does not start a second one.
-            trial = t + config.TRIAL_DAYS * 86400 if config.TRIAL_DAYS > 0 else 0
+            # reinstalling does not start a second one; seen_devices also covers a phone
+            # whose account has moved to another phone.
+            seen = con.execute("SELECT 1 FROM seen_devices WHERE device_id = ?", (body.device_id,)).fetchone()
+            trial = t + config.TRIAL_DAYS * 86400 if config.TRIAL_DAYS > 0 and not seen else 0
+            con.execute("INSERT OR IGNORE INTO seen_devices (device_id, first_seen) VALUES (?, ?)", (body.device_id, t))
             con.execute(
                 "INSERT INTO users (device_id, token_hash, vless_id, created_at, last_seen, premium_until, trial_until)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -155,6 +163,51 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
     @app.get("/v1/account")
     def get_account(user=Depends(current_user), con=Depends(get_db)):
         return account(con, user)
+
+    @app.post("/v1/google")
+    def google_sign_in(body: GoogleIn, user=Depends(current_user), con=Depends(get_db)):
+        """Optional Google account. First sign-in links it to this phone's account; signing in
+        on another phone moves that account (and its Premium) there. Returns a new token when
+        the phone switched accounts, else token = null."""
+        if not google_auth.client_ids():
+            raise HTTPException(409, "Google sign-in is not configured")
+        if not redeem_limit.allow(f"g{user['id']}"):
+            raise HTTPException(429, "too many attempts, try later")
+        try:
+            g = google_auth.verify(body.id_token)
+        except google_auth.InvalidToken as e:
+            raise HTTPException(401, f"invalid Google token: {e}")
+        t = db.now()
+        new_token = None
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            owner = con.execute("SELECT * FROM users WHERE google_sub = ?", (g["sub"],)).fetchone()
+            if owner is None:
+                if user["google_sub"]:
+                    raise HTTPException(409, "this phone is signed in with another Google account")
+                con.execute("UPDATE users SET google_sub = ?, email = ? WHERE id = ?", (g["sub"], g["email"], user["id"]))
+            elif owner["id"] == user["id"]:
+                con.execute("UPDATE users SET email = ? WHERE id = ?", (g["email"], user["id"]))
+            else:
+                if owner["banned"]:
+                    raise HTTPException(403, "banned")
+                # Paid time this phone had on its own account goes along; a trial does not.
+                left = 0 if db.is_trial(user, t) else max(0, user["premium_until"] - t)
+                until = max(t, owner["premium_until"]) + left if left else owner["premium_until"]
+                con.execute("UPDATE payments SET user_id = ? WHERE user_id = ?", (owner["id"], user["id"]))
+                con.execute("UPDATE codes SET redeemed_by = ? WHERE redeemed_by = ?", (owner["id"], user["id"]))
+                con.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+                new_token = db.new_token()
+                # The account's previous phone loses its token; on its next start it gets a
+                # plain free account (its trial was used, see seen_devices).
+                con.execute("UPDATE users SET device_id = ?, token_hash = ?, email = ?, premium_until = ?, last_seen = ?"
+                            " WHERE id = ?", (user["device_id"], hash_token(new_token), g["email"], until, t, owner["id"]))
+            con.execute("COMMIT")
+        except BaseException:
+            con.execute("ROLLBACK")
+            raise
+        syncer.kick()
+        return {"token": new_token}
 
     @app.post("/v1/redeem")
     def redeem(body: RedeemIn, user=Depends(current_user), con=Depends(get_db)):

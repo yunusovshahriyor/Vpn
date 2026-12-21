@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +62,8 @@ fun PremiumScreen(
     onBuy: (String) -> Unit,
     onRedeem: suspend (String) -> RedeemResult,
     modifier: Modifier = Modifier,
+    /** Optional Google sign-in; null hides it. Returns null when the user closed Google's sheet. */
+    onGoogleSignIn: (suspend () -> RedeemResult?)? = null,
 ) {
     val premium = account?.isPremium == true
     val trial = premium && account?.trial == true
@@ -159,6 +162,47 @@ fun PremiumScreen(
         message?.let {
             Spacer(Modifier.height(8.dp))
             Text(it, color = if (success) status.protected else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (account != null && onGoogleSignIn != null) {
+            Spacer(Modifier.height(24.dp))
+            if (account.email.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.AccountCircle, null, tint = status.protected, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.google_signed_in, account.email),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                var gBusy by rememberSaveable { mutableStateOf(false) }
+                var gError by rememberSaveable { mutableStateOf<String?>(null) }
+                OutlinedButton(
+                    onClick = {
+                        gBusy = true; gError = null
+                        scope.launch {
+                            gError = (onGoogleSignIn() as? RedeemResult.Error)?.message
+                            gBusy = false
+                        }
+                    },
+                    enabled = !gBusy,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    if (gBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else {
+                        Icon(Icons.Rounded.AccountCircle, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.google_sign_in))
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    gError ?: stringResource(R.string.google_sign_in_desc),
+                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                    color = if (gError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (account != null) {
             Spacer(Modifier.height(24.dp))

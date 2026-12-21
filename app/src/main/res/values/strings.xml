@@ -90,4 +90,9 @@
     <string name="language_system">System default</string>
     <string name="trial_active">Free trial is on</string>
     <string name="trial_until">Premium is free until %1$s</string>
+    <string name="google_sign_in">Sign in with Google</string>
+    <string name="google_sign_in_desc">Optional. Keeps your Premium if you change or reset your phone.</string>
+    <string name="google_account">Google account</string>
+    <string name="google_signed_in">Signed in as %1$s</string>
+    <string name="google_not_signed">Not signed in</string>
 </resources>

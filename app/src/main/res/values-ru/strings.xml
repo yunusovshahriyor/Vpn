@@ -90,4 +90,9 @@
     <string name="language_system">Как в системе</string>
     <string name="trial_active">Пробный период активен</string>
     <string name="trial_until">Премиум бесплатно до %1$s</string>
+    <string name="google_sign_in">Войти через Google</string>
+    <string name="google_sign_in_desc">Необязательно. Премиум сохранится при смене или сбросе телефона.</string>
+    <string name="google_account">Аккаунт Google</string>
+    <string name="google_signed_in">Вы вошли как %1$s</string>
+    <string name="google_not_signed">Вход не выполнен</string>
 </resources>

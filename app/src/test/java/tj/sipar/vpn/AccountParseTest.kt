@@ -24,6 +24,10 @@ class AccountParseTest {
     @Test fun parsesTrialFlag() {
         val trial = Account.fromJson("""{"user_id":1,"plan":"premium","premium_until":1800000000,"trial":true,"servers":[]}""")
         assertEquals(true, trial.trial)
+        val g = Account.fromJson("""{"user_id":2,"plan":"free","premium_until":0,"email":"a@gmail.com","google_enabled":true,"servers":[]}""")
+        assertEquals("a@gmail.com", g.email)
+        assertEquals(true, g.googleEnabled)
+        assertEquals(g, Account.fromJson(g.toJson()))
         assertEquals(trial, Account.fromJson(trial.toJson()))
         // Older backend without the field: not a trial.
         assertEquals(false, Account.fromJson("""{"user_id":1,"plan":"premium","premium_until":1,"servers":[]}""").trial)

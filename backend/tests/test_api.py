@@ -279,3 +279,104 @@ def test_trial_off(env, monkeypatch):
     monkeypatch.setattr("app.config.TRIAL_DAYS", 0)
     acc = client.get("/v1/account", headers=register(client, "fresh-phone-2")).json()
     assert acc["plan"] == "free" and acc["trial"] is False
+
+
+# ---------- Google sign-in ----------
+from cryptography.hazmat.primitives.asymmetric import rsa as _rsa
+import jwt as _jwt
+import time as _time
+
+_GKEY = _rsa.generate_private_key(public_exponent=65537, key_size=2048)
+CLIENT = "123-web.apps.googleusercontent.com"
+
+
+def gtoken(sub, email="a@gmail.com", aud=CLIENT, iss="https://accounts.google.com", verified=True, exp=3600):
+    t = int(_time.time())
+    return _jwt.encode({"sub": sub, "email": email, "email_verified": verified, "aud": aud, "iss": iss,
+                        "iat": t, "exp": t + exp}, _GKEY, algorithm="RS256", headers={"kid": "k1"})
+
+
+@pytest.fixture
+def google(monkeypatch):
+    monkeypatch.setattr("app.config.GOOGLE_CLIENT_ID", CLIENT)
+    monkeypatch.setattr("app.google_auth._signing_key", lambda token: _GKEY.public_key())
+
+
+def gsign(client, headers, token):
+    return client.post("/v1/google", json={"id_token": token}, headers=headers)
+
+
+def test_google_not_configured(env):
+    client, *_ = env
+    h = register(client)
+    assert client.get("/v1/account", headers=h).json()["google_enabled"] is False
+    assert gsign(client, h, gtoken("s1")).status_code == 409
+
+
+def test_google_rejects_bad_tokens(env, google):
+    client, *_ = env
+    h = register(client)
+    assert gsign(client, h, gtoken("s1", aud="someone-else")).status_code == 401
+    assert gsign(client, h, gtoken("s1", iss="https://evil.example")).status_code == 401
+    assert gsign(client, h, gtoken("s1", verified=False)).status_code == 401
+    assert gsign(client, h, gtoken("s1", exp=-600)).status_code == 401
+    other = _rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    forged = _jwt.encode({"sub": "s1", "email": "a@gmail.com", "email_verified": True, "aud": CLIENT,
+                          "iss": "accounts.google.com", "iat": int(_time.time()), "exp": int(_time.time()) + 600},
+                         other, algorithm="RS256")
+    assert gsign(client, h, forged).status_code == 401
+    assert client.get("/v1/account", headers=h).json()["email"] == ""
+
+
+def test_google_moves_account_to_new_phone(env, google, monkeypatch):
+    client, syncer, agent, path = env
+    monkeypatch.setattr("app.config.TRIAL_DAYS", 7)
+    old = register(client, "old-phone-01")
+    r = gsign(client, old, gtoken("sub-1", "boss@gmail.com"))
+    assert r.status_code == 200 and r.json()["token"] is None            # linked in place
+    acc = client.get("/v1/account", headers=old).json()
+    assert acc["email"] == "boss@gmail.com" and acc["google_enabled"] is True
+
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    paid = a.post(f"/admin/api/users/{acc['user_id']}/premium", json={"days": 30, "amount": 199}, headers=H).json()
+    assert a.get("/admin/api/users?q=boss@").json()["users"][0]["email"] == "boss@gmail.com"
+
+    new = register(client, "new-phone-02")                               # new phone: its own trial account
+    assert client.get("/v1/account", headers=new).json()["trial"] is True
+    r = gsign(client, new, gtoken("sub-1", "boss@gmail.com"))
+    token = r.json()["token"]
+    assert r.status_code == 200 and token
+    assert client.get("/v1/account", headers=new).status_code == 401    # the throwaway account is gone
+    moved = client.get("/v1/account", headers={"Authorization": f"Bearer {token}"}).json()
+    assert moved["user_id"] == acc["user_id"] and moved["plan"] == "premium" and moved["trial"] is False
+    assert moved["premium_until"] == paid["premium_until"]               # the trial did not add days
+    assert a.get("/admin/api/stats").json()["users"] == 1
+
+    # The old phone is signed out and starts again as plain free: no second trial.
+    assert client.get("/v1/account", headers=old).status_code == 401
+    again = client.get("/v1/account", headers=register(client, "old-phone-01")).json()
+    assert again["plan"] == "free" and again["user_id"] != acc["user_id"]
+    # The new phone reinstalling keeps the account.
+    same = client.get("/v1/account", headers=register(client, "new-phone-02")).json()
+    assert same["user_id"] == acc["user_id"]
+
+
+def test_google_carries_paid_time_and_refuses_second_account(env, google, monkeypatch):
+    client, syncer, agent, path = env
+    first = register(client, "phone-aaaa-1")
+    gsign(client, first, gtoken("sub-A"))
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    other = register(client, "phone-bbbb-2")
+    oid = client.get("/v1/account", headers=other).json()["user_id"]
+    a.post(f"/admin/api/users/{oid}/premium", json={"days": 10, "amount": 99}, headers=H)
+    token = gsign(client, other, gtoken("sub-A")).json()["token"]
+    acc = client.get("/v1/account", headers={"Authorization": f"Bearer {token}"}).json()
+    left = acc["premium_until"] - int(_time.time())
+    assert 10 * 86400 - 60 < left <= 10 * 86400                          # the 10 paid days came along
+    pays = a.get(f"/admin/api/users/{acc['user_id']}").json()["payments"]
+    assert [p["amount"] for p in pays] == [99]                           # and so did the payment record
+
+    h = {"Authorization": f"Bearer {token}"}
+    assert gsign(client, h, gtoken("sub-B")).status_code == 409          # one Google account per phone

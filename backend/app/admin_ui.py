@@ -244,7 +244,7 @@ function planBadge(u) {
 const userState = { q: '', filter: 'all' };
 
 async function pageUsers() {
-  const input = h('input', { type: 'search', placeholder: 'ID (масалан 1042) ё эзоҳ', value: userState.q, inputmode: 'search' });
+  const input = h('input', { type: 'search', placeholder: 'ID (масалан 1042), почта ё эзоҳ', value: userState.q, inputmode: 'search' });
   const list = h('div', { class: 'list' });
   let timer;
   async function load() {
@@ -253,7 +253,7 @@ async function pageUsers() {
     list.replaceChildren(...(data.users.length ? data.users.map(u =>
       h('a', { class: 'card', href: '#/user/' + u.id },
         h('div', { class: 'grow' },
-          h('div', {}, h('b', {}, '#' + u.id), u.note ? ' · ' + u.note : ''),
+          h('div', {}, h('b', {}, '#' + u.id), u.email ? ' · ' + u.email : '', u.note ? ' · ' + u.note : ''),
           h('div', { class: 'muted' }, 'Охирин бор: ', ago(u.last_seen),
             u.premium_until ? ' · то ' + fmtDate(u.premium_until).slice(0, 10) : '')),
         planBadge(u)))
@@ -302,6 +302,7 @@ async function pageUser(id) {
       h('div', { class: 'kv' }, h('span', {}, 'Премиум то'), h('span', {}, u.premium_until ? fmtDate(u.premium_until) : '—')),
       h('div', { class: 'kv' }, h('span', {}, 'Охирин бор'), h('span', {}, ago(u.last_seen))),
       h('div', { class: 'kv' }, h('span', {}, 'Сабт шудааст'), h('span', {}, fmtDate(u.created_at))),
+      h('div', { class: 'kv' }, h('span', {}, 'Google'), h('span', {}, u.email || '—')),
     ),
     h('h2', {}, 'Додани премиум'),
     h('div', { class: 'card' },

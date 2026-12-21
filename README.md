@@ -92,15 +92,31 @@ sipar-admin ban 1042
 sed -i 's/^SIPAR_TRIAL_DAYS=.*//' /etc/sipar/backend.env && echo SIPAR_TRIAL_DAYS=3 >> /etc/sipar/backend.env && systemctl restart sipar-backend
 ```
 
+## 5. Ворид шудан бо Google (ихтиёрӣ)
+Корбар метавонад дар экрани **Премиум** ё **Танзимот** бо Google ворид шавад. Бе он ҳам барнома пурра кор мекунад. Фоидааш ин аст, ки агар корбар телефонро иваз ё сброс кунад, бо ҳамон Google ворид мешавад ва Премиумаш бармегардад. Ҳисоб ба телефоне мегузарад, ки дар он охирин бор ворид шуда буд, ва телефони пешина ба версияи ройгон мегузарад. Аз ҳамин сабаб як Премиумро дар якчанд телефон истифода бурдан намешавад.
+
+Танзим (як бор, дар https://console.cloud.google.com):
+1. Лоиҳаи нав созед. Дар **Google Auth Platform → Branding** номи барнома ва почтаи худро нависед. Дар **Audience** «External»-ро интихоб кунед ва **Publish app** кунед.
+2. **Clients → Create client → Web application**. Ном: `Sipar backend`. ID-и ин клиент (`…apps.googleusercontent.com`) ҳамон аст, ки дар поён лозим мешавад.
+3. **Clients → Create client → Android**. Package: `tj.sipar.vpn`. SHA-1: изи калиди release (`keytool -list -v -keystore sipar-release.p12 -alias sipar`).
+4. Дар сервер:
+   ```bash
+   sed -i 's#^SIPAR_GOOGLE_CLIENT_ID=.*##' /etc/sipar/backend.env && echo 'SIPAR_GOOGLE_CLIENT_ID=<ID-и Web>' >> /etc/sipar/backend.env && systemctl restart sipar-backend
+   ```
+5. Барномаро бо `-Psipar.googleClientId=<ID-и Web>` созед.
+
+Тугмаи Google танҳо вақте пайдо мешавад, ки ҳам барнома ва ҳам сервер ID-ро доранд.
+
 ## Сохтан
 ```bash
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
-./gradlew assembleRelease      # барои нашр (бо калиди худ имзо кунед)
+SIPAR_KEYSTORE_PASSWORD=… ./gradlew assembleRelease -Psipar.keystore=/роҳ/sipar-release.p12   # барои нашр
 ./gradlew testDebugUnitTest    # тестҳои парсер ва конфиг
 cd backend && pip install -r requirements.txt pytest && pytest   # тестҳои backend
 ./gradlew recordPaparazziDebug # скриншотҳои дизайн
 ```
-APK барои ҳар ABI алоҳида сохта мешавад (~20 MB release); `universal` барои ҳама телефонҳо.
+APK барои ҳар ABI алоҳида сохта мешавад (~31 MB release); `universal` барои ҳама телефонҳо.
+Калиди release (`sipar-release.p12`) ва пароли онро ҳеҷ гоҳ гум накунед ва ба git нагузоред: бе онҳо версияи навро болои версияи кӯҳна насб кардан намешавад.
 
 `app/libs/libv2ray.aar` аз [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite)
 (LGPL-3.0) сохта шудааст; барои навсозӣ: `scripts/build-libv2ray.sh` (Go + NDK лозим).
