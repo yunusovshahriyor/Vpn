@@ -29,11 +29,13 @@ android {
         applicationId = "tj.sipar.vpn"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.9.3"
+        versionCode = 13
+        versionName = "0.10.0"
         buildConfigField("String", "API_URL", "\"${siparProp("sipar.apiUrl").trimEnd('/')}\"")
         buildConfigField("String", "API_PIN", "\"${siparProp("sipar.apiPin")}\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${siparProp("sipar.googleClientId")}\"")
+        // Yandex «App open» ad unit (R-M-XXXXXX-Y), or demo-appopenad-yandex for testing; empty = no ads.
+        buildConfigField("String", "YANDEX_AD_UNIT", "\"${siparProp("sipar.yandexAdUnit")}\"")
     }
 
     val keystore = siparProp("sipar.keystore")
@@ -107,6 +109,7 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
+    implementation(libs.yandex.mobileads)
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.json)

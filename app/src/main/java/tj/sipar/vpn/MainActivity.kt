@@ -21,6 +21,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Only on a real start, not when the screen is rebuilt (rotation, language change).
+        if (savedInstanceState == null) tj.sipar.vpn.ads.OpenAd.showOnLaunch(this)
         setContent {
             val settings = viewModel.settings.collectAsStateWithLifecycle().value
             SiparTheme(themeMode = settings.themeMode) {
