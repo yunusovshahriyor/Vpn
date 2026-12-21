@@ -139,8 +139,6 @@ fun SiparApp(vm: MainViewModel) {
                     onConnect = vm::connect,
                     onDisconnect = vm::disconnect,
                     onOpenServers = { if (vm.managedMode) vm.refreshAccount() else go(Tab.SERVERS.route) },
-                    plan = if (vm.managedMode) account?.plan ?: "free" else null,
-                    onOpenPremium = { go(Tab.PREMIUM.route) },
                     showLocation = !vm.managedMode,
                     noServerHint = when {
                         !vm.managedMode -> null

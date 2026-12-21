@@ -111,7 +111,7 @@ class DesignScreenshotTest {
     }
 
     @Test fun home_free_plan() = snap {
-        HomeScreen(VpnState.Disconnected, Traffic(), managed[0], true, {}, {}, {}, plan = "free", showLocation = false)
+        HomeScreen(VpnState.Disconnected, Traffic(), managed[0], true, {}, {}, {}, showLocation = false)
     }
 
     @Test fun premium_free() = snap {
@@ -140,7 +140,7 @@ class DesignScreenshotTest {
         HomeScreen(
             VpnState.Connected(server.name, System.currentTimeMillis() - 754_000),
             Traffic(downBytesPerSec = 2_457_600, upBytesPerSec = 318_000), server, false, {}, {}, {},
-            plan = "premium", showLocation = false,
+            showLocation = false,
         )
     }
 

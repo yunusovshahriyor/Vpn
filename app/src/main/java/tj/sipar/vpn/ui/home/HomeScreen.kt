@@ -27,9 +27,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.WorkspacePremium
-import androidx.compose.foundation.clickable
-import tj.sipar.vpn.ui.theme.Amber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +53,6 @@ import tj.sipar.vpn.ui.components.PowerState
 import tj.sipar.vpn.ui.components.SectionHeader
 import tj.sipar.vpn.ui.components.ServerRow
 import tj.sipar.vpn.ui.components.StatTile
-import tj.sipar.vpn.ui.components.StatusPill
 import tj.sipar.vpn.ui.components.formatDuration
 import tj.sipar.vpn.ui.components.formatSpeed
 import tj.sipar.vpn.ui.theme.LocalStatusColors
@@ -73,8 +69,6 @@ fun HomeScreen(
     onDisconnect: () -> Unit,
     onOpenServers: () -> Unit,
     modifier: Modifier = Modifier,
-    plan: String? = null,
-    onOpenPremium: () -> Unit = {},
     /** false: one built-in location, so the place is not shown anywhere. */
     showLocation: Boolean = true,
     /** Shown instead of "Add a server" when there is no server and none can be added here. */
@@ -136,12 +130,6 @@ fun HomeScreen(
                 ) { Icon(Icons.Rounded.Shield, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp)) }
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                if (plan != null) {
-                    Spacer(Modifier.width(8.dp))
-                    PlanChip(premium = plan == "premium", onClick = onOpenPremium)
-                }
-                Spacer(Modifier.weight(1f))
-                StatusPill(label, color)
             }
 
             Spacer(Modifier.height(28.dp))
@@ -217,25 +205,6 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
-    }
-}
-
-@Composable
-private fun PlanChip(premium: Boolean, onClick: () -> Unit) {
-    val c = if (premium) Amber else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).background(c.copy(alpha = 0.16f)).clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (premium) {
-            Icon(Icons.Rounded.WorkspacePremium, null, tint = c, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(4.dp))
-        }
-        Text(
-            stringResource(if (premium) R.string.plan_premium else R.string.plan_free),
-            color = c, style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
 
