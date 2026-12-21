@@ -6,7 +6,7 @@
     <string name="tab_servers">Маконҳо</string>
     <string name="tab_settings">Танзимот</string>
 
-    <string name="status_protected">Ҳифзшуда</string>
+    <string name="status_protected">Пайваст шуд</string>
     <string name="status_connecting">Пайваст шуда истодааст…</string>
     <string name="status_disconnecting">Қатъ шуда истодааст…</string>
     <string name="status_unprotected">Пайваст нашудааст</string>

@@ -6,7 +6,7 @@
     <string name="tab_servers">Локации</string>
     <string name="tab_settings">Настройки</string>
 
-    <string name="status_protected">Защищено</string>
+    <string name="status_protected">Подключено</string>
     <string name="status_connecting">Подключение…</string>
     <string name="status_disconnecting">Отключение…</string>
     <string name="status_unprotected">Не подключено</string>
