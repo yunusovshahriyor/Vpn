@@ -70,6 +70,7 @@ class SiparVpnService : VpnService() {
             return START_NOT_STICKY
         }
         val bypassRu = intent.getBooleanExtra(EXTRA_BYPASS_RU, true)
+        VpnTileService.rememberLink(this, server.link)
         startInForeground(server)
         scope.launch { lock.withLock { startTunnel(server, bypassRu) } }
         return START_NOT_STICKY

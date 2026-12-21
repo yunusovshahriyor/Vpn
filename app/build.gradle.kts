@@ -25,8 +25,8 @@ android {
         applicationId = "tj.sipar.vpn"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         buildConfigField("String", "API_URL", "\"${siparProp("sipar.apiUrl").trimEnd('/')}\"")
         buildConfigField("String", "API_PIN", "\"${siparProp("sipar.apiPin")}\"")
     }

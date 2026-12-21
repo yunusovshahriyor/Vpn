@@ -83,4 +83,7 @@
     <string name="your_id">Your ID: #%1$d</string>
     <string name="premium_subtitle_ads">No ads, priority support</string>
     <string name="premium_subtitle_ads_locations">No ads, more locations</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_connecting">Connecting…</string>
+    <string name="tile_disconnecting">Disconnecting…</string>
 </resources>

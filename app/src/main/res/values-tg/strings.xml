@@ -83,4 +83,7 @@
     <string name="your_id">ID-и шумо: #%1$d</string>
     <string name="premium_subtitle_ads">Бе реклама, дастгирии аввалиндараҷа</string>
     <string name="premium_subtitle_ads_locations">Бе реклама, маконҳои бештар</string>
+    <string name="tile_off">Хомӯш</string>
+    <string name="tile_connecting">Пайвастшавӣ…</string>
+    <string name="tile_disconnecting">Қатъ шуда истодааст…</string>
 </resources>
