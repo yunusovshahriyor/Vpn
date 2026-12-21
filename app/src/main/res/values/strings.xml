@@ -9,7 +9,7 @@
     <string name="status_protected">Protected</string>
     <string name="status_connecting">Connecting…</string>
     <string name="status_disconnecting">Disconnecting…</string>
-    <string name="status_unprotected">Not protected</string>
+    <string name="status_unprotected">Not connected</string>
     <string name="status_failed">Connection failed</string>
     <string name="tap_to_connect">Tap the button to connect</string>
     <string name="securing_tunnel">Securing tunnel to %1$s</string>

@@ -9,7 +9,7 @@
     <string name="status_protected">Ҳифзшуда</string>
     <string name="status_connecting">Пайваст шуда истодааст…</string>
     <string name="status_disconnecting">Қатъ шуда истодааст…</string>
-    <string name="status_unprotected">Ҳифз нашудааст</string>
+    <string name="status_unprotected">Пайваст нашудааст</string>
     <string name="status_failed">Пайвастшавӣ ноком шуд</string>
     <string name="tap_to_connect">Барои пайваст шудан тугмаро пахш кунед</string>
     <string name="securing_tunnel">Туннели бехатар бо %1$s сохта мешавад</string>

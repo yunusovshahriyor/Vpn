@@ -9,7 +9,7 @@
     <string name="status_protected">Защищено</string>
     <string name="status_connecting">Подключение…</string>
     <string name="status_disconnecting">Отключение…</string>
-    <string name="status_unprotected">Не защищено</string>
+    <string name="status_unprotected">Не подключено</string>
     <string name="status_failed">Не удалось подключиться</string>
     <string name="tap_to_connect">Нажмите кнопку, чтобы подключиться</string>
     <string name="securing_tunnel">Защищённый туннель к %1$s</string>
