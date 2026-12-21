@@ -140,6 +140,10 @@ fun SiparApp(vm: MainViewModel) {
                     onDisconnect = vm::disconnect,
                     onOpenServers = { if (vm.managedMode) vm.refreshAccount() else go(Tab.SERVERS.route) },
                     showLocation = !vm.managedMode,
+                    // Free users only; a new user (no account yet) and the trial count as Premium.
+                    banner = if (vm.managedMode && account?.isPremium == false && tj.sipar.vpn.ads.Ads.bannerEnabled) {
+                        { tj.sipar.vpn.ads.Ads.Banner(maxHeightDp = 250) }
+                    } else null,
                     noServerHint = when {
                         !vm.managedMode -> null
                         syncError != null -> stringResource(R.string.sync_error, syncError.orEmpty())

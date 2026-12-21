@@ -73,6 +73,8 @@ fun HomeScreen(
     showLocation: Boolean = true,
     /** Shown instead of "Add a server" when there is no server and none can be added here. */
     noServerHint: String? = null,
+    /** Ad slot under the speed tiles (free users). */
+    banner: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val status = LocalStatusColors.current
@@ -182,6 +184,11 @@ fun HomeScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile(Icons.Rounded.ArrowDownward, stringResource(R.string.download), formatSpeed(traffic.downBytesPerSec), status.protected, Modifier.weight(1f))
                 StatTile(Icons.Rounded.ArrowUpward, stringResource(R.string.upload), formatSpeed(traffic.upBytesPerSec), status.glow, Modifier.weight(1f))
+            }
+
+            banner?.let {
+                Spacer(Modifier.height(16.dp))
+                it()
             }
 
             // ---- Location
