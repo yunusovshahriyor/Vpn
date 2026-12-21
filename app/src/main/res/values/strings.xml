@@ -86,4 +86,6 @@
     <string name="tile_off">Off</string>
     <string name="tile_connecting">Connecting…</string>
     <string name="tile_disconnecting">Disconnecting…</string>
+    <string name="language">Language</string>
+    <string name="language_system">System default</string>
 </resources>

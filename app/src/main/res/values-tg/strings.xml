@@ -86,4 +86,6 @@
     <string name="tile_off">Хомӯш</string>
     <string name="tile_connecting">Пайвастшавӣ…</string>
     <string name="tile_disconnecting">Қатъ шуда истодааст…</string>
+    <string name="language">Забон</string>
+    <string name="language_system">Мисли система</string>
 </resources>

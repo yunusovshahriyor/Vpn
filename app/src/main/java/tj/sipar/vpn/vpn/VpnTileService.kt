@@ -24,6 +24,10 @@ import tj.sipar.vpn.data.SettingsRepository
  * Opens the app when it cannot connect by itself (no VPN permission yet, or never connected).
  */
 class VpnTileService : TileService() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(tj.sipar.vpn.data.AppLanguage.wrap(newBase))
+    }
+
     private var scope: CoroutineScope? = null
 
     override fun onStartListening() {

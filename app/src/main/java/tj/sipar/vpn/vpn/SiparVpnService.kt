@@ -42,6 +42,10 @@ import tj.sipar.vpn.xray.XrayCore
  * straight to the server instead of looping back into the tunnel.
  */
 class SiparVpnService : VpnService() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(tj.sipar.vpn.data.AppLanguage.wrap(newBase))
+    }
+
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()

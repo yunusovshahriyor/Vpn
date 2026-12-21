@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tj.sipar.vpn.R
+import tj.sipar.vpn.data.AppLanguage
 import tj.sipar.vpn.data.AppSettings
 import tj.sipar.vpn.data.ThemeMode
 import tj.sipar.vpn.ui.components.SectionHeader
@@ -62,8 +64,12 @@ fun SettingsScreen(
     onTheme: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
     onAddOwnKey: (() -> Unit)? = null,
+    language: String = "",
+    onLanguage: ((String) -> Unit)? = null,
 ) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
+    var languageDialog by rememberSaveable { mutableStateOf(false) }
+    val languageLabels = mapOf("" to stringResource(R.string.language_system)) + AppLanguage.NATIVE_NAMES
 
     val themeLabels = mapOf(
         ThemeMode.SYSTEM to stringResource(R.string.theme_system),
@@ -91,6 +97,10 @@ fun SettingsScreen(
 
         SectionHeader(stringResource(R.string.section_app))
         SettingsGroup {
+            if (onLanguage != null) {
+                ValueItem(Icons.Rounded.Translate, stringResource(R.string.language), languageLabels[language] ?: languageLabels.getValue("")) { languageDialog = true }
+                Divider()
+            }
             ValueItem(Icons.Rounded.Palette, stringResource(R.string.theme), themeLabels.getValue(settings.themeMode)) { themeDialog = true }
             Divider()
             ValueItem(Icons.Rounded.Info, stringResource(R.string.version), versionName, onClick = null)
@@ -100,6 +110,16 @@ fun SettingsScreen(
             }
         }
         Spacer(Modifier.size(24.dp))
+    }
+
+    if (languageDialog && onLanguage != null) {
+        ChoiceDialog(
+            title = stringResource(R.string.language),
+            options = languageLabels,
+            selected = language,
+            onSelect = { languageDialog = false; if (it != language) onLanguage(it) },
+            onDismiss = { languageDialog = false },
+        )
     }
 
     if (themeDialog) {

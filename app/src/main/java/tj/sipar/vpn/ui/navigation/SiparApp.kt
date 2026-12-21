@@ -24,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -163,8 +164,16 @@ fun SiparApp(vm: MainViewModel) {
                     },
                     onTheme = { vm.setTheme(it) },
                     onAddOwnKey = if (vm.managedMode) pasteKeys else null,
+                    language = remember { tj.sipar.vpn.data.AppLanguage.current(context) },
+                    onLanguage = { tag -> context.findActivity()?.let { tj.sipar.vpn.data.AppLanguage.set(it, tag) } },
                 )
             }
         }
     }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

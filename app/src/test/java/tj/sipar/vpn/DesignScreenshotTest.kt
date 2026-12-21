@@ -123,6 +123,12 @@ class DesignScreenshotTest {
     }
 
     @Test fun settings() = snap {
-        SettingsScreen(AppSettings(), "0.2.0", "Lib v40, Xray-core v26.3.27", {}, {}, {}, {})
+        SettingsScreen(AppSettings(), "0.2.0", "Lib v40, Xray-core v26.3.27", {}, {}, {}, {}, language = "tg", onLanguage = {})
+    }
+
+    @Test
+    fun settings_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { SettingsScreen(AppSettings(), "0.6.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {}) }
     }
 }
