@@ -75,6 +75,10 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     plan: String? = null,
     onOpenPremium: () -> Unit = {},
+    /** false: one built-in location, so the place is not shown anywhere. */
+    showLocation: Boolean = true,
+    /** Shown instead of "Add a server" when there is no server and none can be added here. */
+    noServerHint: String? = null,
 ) {
     val context = LocalContext.current
     val status = LocalStatusColors.current
@@ -150,8 +154,9 @@ fun HomeScreen(
             val sub = when (state) {
                 is VpnState.Connected -> null
                 is VpnState.Failed -> state.message
-                is VpnState.Connecting -> stringResource(R.string.securing_tunnel, state.serverName)
-                else -> stringResource(if (server == null) R.string.add_server_first else R.string.tap_to_connect)
+                is VpnState.Connecting -> if (showLocation) stringResource(R.string.securing_tunnel, state.serverName) else null
+                else -> if (server == null && noServerHint != null) noServerHint
+                    else stringResource(if (server == null) R.string.add_server_first else R.string.tap_to_connect)
             }
             if (state is VpnState.Connected) {
                 ConnectionTimer(state.sinceMillis)
@@ -173,7 +178,7 @@ fun HomeScreen(
                 contentDescription = stringResource(if (power == PowerState.OFF) R.string.action_connect else R.string.action_disconnect),
             )
 
-            if (state is VpnState.Connected) {
+            if (state is VpnState.Connected && showLocation) {
                 Text(
                     stringResource(R.string.connected_via, state.serverName),
                     style = MaterialTheme.typography.labelMedium,
@@ -192,21 +197,23 @@ fun HomeScreen(
             }
 
             // ---- Location
-            SectionHeader(stringResource(R.string.current_location), Modifier.fillMaxWidth())
-            if (server == null) {
-                Button(onClick = onOpenServers, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) {
-                    Icon(Icons.Rounded.Add, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.add_server))
+            if (showLocation) {
+                SectionHeader(stringResource(R.string.current_location), Modifier.fillMaxWidth())
+                if (server == null) {
+                    Button(onClick = onOpenServers, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) {
+                        Icon(Icons.Rounded.Add, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.add_server))
+                    }
+                } else {
+                    ServerRow(
+                        server = server,
+                        onClick = onOpenServers,
+                        title = if (isFastest) stringResource(R.string.fastest_location) else server.name,
+                        subtitle = if (isFastest) server.name else server.subtitle,
+                        showChevron = true,
+                    )
                 }
-            } else {
-                ServerRow(
-                    server = server,
-                    onClick = onOpenServers,
-                    title = if (isFastest) stringResource(R.string.fastest_location) else server.name,
-                    subtitle = if (isFastest) server.name else server.subtitle,
-                    showChevron = true,
-                )
             }
             Spacer(Modifier.height(24.dp))
         }

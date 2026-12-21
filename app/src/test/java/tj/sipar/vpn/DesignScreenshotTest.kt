@@ -111,7 +111,7 @@ class DesignScreenshotTest {
     }
 
     @Test fun home_free_plan() = snap {
-        HomeScreen(VpnState.Disconnected, Traffic(), managed[0], true, {}, {}, {}, plan = "free")
+        HomeScreen(VpnState.Disconnected, Traffic(), managed[0], true, {}, {}, {}, plan = "free", showLocation = false)
     }
 
     @Test fun premium_free() = snap {
@@ -130,5 +130,13 @@ class DesignScreenshotTest {
     fun settings_ru() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
         snap { SettingsScreen(AppSettings(), "0.6.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {}) }
+    }
+
+    @Test fun home_connected_managed() = snap {
+        HomeScreen(
+            VpnState.Connected(server.name, System.currentTimeMillis() - 754_000),
+            Traffic(downBytesPerSec = 2_457_600, upBytesPerSec = 318_000), server, false, {}, {}, {},
+            plan = "premium", showLocation = false,
+        )
     }
 }

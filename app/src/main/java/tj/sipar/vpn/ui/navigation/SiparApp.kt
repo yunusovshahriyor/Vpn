@@ -64,7 +64,11 @@ fun SiparApp(vm: MainViewModel) {
     val account by vm.account.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
     val syncError by vm.syncError.collectAsStateWithLifecycle()
-    val tabs = Tab.entries.filter { it != Tab.PREMIUM || vm.managedMode }
+    // With our own servers there is a single location: no Locations tab.
+    // Without a backend the tab stays, since that is where keys are pasted.
+    val tabs = Tab.entries.filter {
+        if (vm.managedMode) it != Tab.SERVERS else it != Tab.PREMIUM
+    }
 
     // Refresh plan + servers whenever the app comes back to the foreground.
     LifecycleResumeEffect(Unit) {
@@ -120,9 +124,15 @@ fun SiparApp(vm: MainViewModel) {
                     isFastest = settings.selectedServerId == FASTEST_ID && servers.size > 1,
                     onConnect = vm::connect,
                     onDisconnect = vm::disconnect,
-                    onOpenServers = { go(Tab.SERVERS.route) },
+                    onOpenServers = { if (vm.managedMode) vm.refreshAccount() else go(Tab.SERVERS.route) },
                     plan = if (vm.managedMode) account?.plan ?: "free" else null,
                     onOpenPremium = { go(Tab.PREMIUM.route) },
+                    showLocation = !vm.managedMode,
+                    noServerHint = when {
+                        !vm.managedMode -> null
+                        syncError != null -> stringResource(R.string.sync_error, syncError.orEmpty())
+                        else -> stringResource(R.string.loading_servers)
+                    },
                 )
             }
             composable(Tab.SERVERS.route) {

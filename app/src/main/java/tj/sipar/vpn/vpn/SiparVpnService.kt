@@ -194,7 +194,6 @@ class SiparVpnService : VpnService() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_shield)
             .setContentTitle(getString(R.string.notif_title))
-            .setContentText("${server.flag} ${server.name}")
             .setContentIntent(open)
             .addAction(0, getString(R.string.action_disconnect), disconnect)
             .setOngoing(true)
