@@ -20,4 +20,12 @@ class AccountParseTest {
         assertEquals("xhttp", servers[0].profile.network)
         assertEquals(acc, Account.fromJson(acc.toJson()))   // cache round trip
     }
+
+    @Test fun parsesTrialFlag() {
+        val trial = Account.fromJson("""{"user_id":1,"plan":"premium","premium_until":1800000000,"trial":true,"servers":[]}""")
+        assertEquals(true, trial.trial)
+        assertEquals(trial, Account.fromJson(trial.toJson()))
+        // Older backend without the field: not a trial.
+        assertEquals(false, Account.fromJson("""{"user_id":1,"plan":"premium","premium_until":1,"servers":[]}""").trial)
+    }
 }

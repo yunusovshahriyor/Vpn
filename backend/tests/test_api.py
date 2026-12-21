@@ -25,6 +25,7 @@ class FakeAgent:
 def env(tmp_path, monkeypatch):
     path = str(tmp_path / "t.db")
     monkeypatch.setattr("app.config.DB_PATH", path)
+    monkeypatch.setattr("app.config.TRIAL_DAYS", 0)  # tests below start from a plain free account
     agent = FakeAgent()
     syncer = Syncer(path, transport=httpx.MockTransport(agent.handler))
     client = TestClient(create_app(path, syncer=syncer, run_sync=False))
@@ -243,3 +244,38 @@ def test_code_redeem_is_logged(env, capsys):
     con = dbm.connect(env[3])
     row = con.execute("SELECT * FROM payments").fetchone()
     assert (row["user_id"], row["days"], row["source"]) == (1, 30, "code")
+
+
+def test_new_device_gets_trial_once(env, monkeypatch):
+    client, syncer, agent, path = env
+    monkeypatch.setattr("app.config.TRIAL_DAYS", 7)
+    acc = client.get("/v1/account", headers=register(client, "fresh-phone-1")).json()
+    assert acc["plan"] == "premium" and acc["trial"] is True
+    left = acc["premium_until"] - int(__import__("time").time())
+    assert 7 * 86400 - 60 < left <= 7 * 86400
+    assert all(not s["locked"] for s in acc["servers"])  # premium servers open during the trial
+
+    # Reinstall on the same phone: same account, no second trial.
+    again = client.get("/v1/account", headers=register(client, "fresh-phone-1")).json()
+    assert again["premium_until"] == acc["premium_until"]
+
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    s = a.get("/admin/api/stats").json()
+    assert s["trial"] == 1 and s["premium"] == 0 and s["payments_month"] == 0
+    assert a.get("/admin/api/users?filter=trial").json()["users"][0]["trial"] is True
+
+    # Paying during the trial: the bought days come on top and it is no longer a trial.
+    u = a.post("/admin/api/users/1/premium", json={"days": 30, "amount": 199}, headers=H).json()
+    assert u["trial"] is False and u["premium_until"] == acc["premium_until"] + 30 * 86400
+    acc = client.get("/v1/account", headers=register(client, "fresh-phone-1")).json()
+    assert acc["plan"] == "premium" and acc["trial"] is False
+    s = a.get("/admin/api/stats").json()
+    assert s["trial"] == 0 and s["premium"] == 1
+
+
+def test_trial_off(env, monkeypatch):
+    client, *_ = env
+    monkeypatch.setattr("app.config.TRIAL_DAYS", 0)
+    acc = client.get("/v1/account", headers=register(client, "fresh-phone-2")).json()
+    assert acc["plan"] == "free" and acc["trial"] is False

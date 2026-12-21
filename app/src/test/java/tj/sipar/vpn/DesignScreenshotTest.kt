@@ -122,6 +122,10 @@ class DesignScreenshotTest {
         PremiumScreen(freeAccount.copy(plan = "premium", premiumUntil = 1_800_000_000), {}, { RedeemResult.Success })
     }
 
+    @Test fun premium_trial() = snap {
+        PremiumScreen(freeAccount.copy(plan = "premium", premiumUntil = 1_800_000_000, trial = true), {}, { RedeemResult.Success })
+    }
+
     @Test fun settings() = snap {
         SettingsScreen(AppSettings(), "0.2.0", "Lib v40, Xray-core v26.3.27", {}, {}, {}, {}, language = "tg", onLanguage = {})
     }

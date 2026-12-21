@@ -14,3 +14,4 @@ REGISTER_PER_HOUR = _int("SIPAR_REGISTER_PER_HOUR", 30)  # per IP
 REDEEM_PER_HOUR = _int("SIPAR_REDEEM_PER_HOUR", 10)      # per user (brute-force guard)
 BUY_URL = os.environ.get("SIPAR_BUY_URL", "")            # e.g. https://t.me/your_bot
 SUPPORT_URL = os.environ.get("SIPAR_SUPPORT_URL", "")
+TRIAL_DAYS = _int("SIPAR_TRIAL_DAYS", 7)                 # free premium for a new device; 0 = off

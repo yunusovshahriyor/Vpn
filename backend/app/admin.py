@@ -39,6 +39,7 @@ def _user(u, t: int) -> dict:
         "created_at": u["created_at"],
         "last_seen": u["last_seen"],
         "premium_until": u["premium_until"] if u["premium_until"] > t else 0,
+        "trial": db.is_trial(u, t),
         "banned": bool(u["banned"]),
         "note": u["note"],
     }
@@ -175,7 +176,8 @@ def install(app: FastAPI, get_db, syncer) -> None:
             "active_24h": q("SELECT COUNT(*) FROM users WHERE last_seen >= ?", t - 86400),
             "active_30d": q("SELECT COUNT(*) FROM users WHERE last_seen >= ?", t - 30 * 86400),
             "new_today": q("SELECT COUNT(*) FROM users WHERE created_at >= ?", t - 86400),
-            "premium": q("SELECT COUNT(*) FROM users WHERE premium_until > ? AND banned = 0", t),
+            "premium": q("SELECT COUNT(*) FROM users WHERE premium_until > ? AND premium_until != trial_until AND banned = 0", t),
+            "trial": q("SELECT COUNT(*) FROM users WHERE premium_until > ? AND premium_until = trial_until AND banned = 0", t),
             "revenue_month": q("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE created_at >= ?", month),
             "payments_month": q("SELECT COUNT(*) FROM payments WHERE created_at >= ? AND days > 0", month),
             "revenue_total": q("SELECT COALESCE(SUM(amount), 0) FROM payments"),
@@ -199,7 +201,9 @@ def install(app: FastAPI, get_db, syncer) -> None:
             else:
                 where.append("note LIKE ?"); args.append(f"%{q}%")
         if filter == "premium":
-            where.append("premium_until > ?"); args.append(t)
+            where.append("premium_until > ? AND premium_until != trial_until"); args.append(t)
+        elif filter == "trial":
+            where.append("premium_until > ? AND premium_until = trial_until"); args.append(t)
         elif filter == "banned":
             where.append("banned = 1")
         sql = "SELECT * FROM users" + (" WHERE " + " AND ".join(where) if where else "")

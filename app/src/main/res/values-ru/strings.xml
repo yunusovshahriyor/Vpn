@@ -88,4 +88,6 @@
     <string name="tile_disconnecting">Отключение…</string>
     <string name="language">Язык</string>
     <string name="language_system">Как в системе</string>
+    <string name="trial_active">Пробный период активен</string>
+    <string name="trial_until">Премиум бесплатно до %1$s</string>
 </resources>

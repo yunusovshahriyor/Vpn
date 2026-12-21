@@ -28,12 +28,14 @@ data class Account(
     val servers: List<RemoteServer>,
     val buyUrl: String,
     val supportUrl: String,
+    /** Premium comes only from the welcome trial a new phone gets. */
+    val trial: Boolean = false,
 ) {
     val isPremium: Boolean get() = plan == "premium"
 
     fun toJson(): String = JSONObject()
         .put("user_id", userId).put("plan", plan).put("premium_until", premiumUntil)
-        .put("buy_url", buyUrl).put("support_url", supportUrl)
+        .put("buy_url", buyUrl).put("support_url", supportUrl).put("trial", trial)
         .put("servers", org.json.JSONArray(servers.map {
             JSONObject().put("id", it.id).put("name", it.name).put("country", it.country)
                 .put("tier", it.tier).put("locked", it.locked).put("link", it.link ?: JSONObject.NULL)
@@ -49,6 +51,7 @@ data class Account(
                 userId = o.optLong("user_id"),
                 plan = o.optString("plan", "free"),
                 premiumUntil = o.optLong("premium_until"),
+                trial = o.optBoolean("trial"),
                 servers = (0 until arr.length()).map { i ->
                     val s = arr.getJSONObject(i)
                     RemoteServer(

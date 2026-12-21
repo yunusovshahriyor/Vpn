@@ -92,6 +92,9 @@ MIGRATIONS = [
     ("nodes", "path", "TEXT NOT NULL DEFAULT ''"),           # xhttp path
     ("nodes", "fp", "TEXT NOT NULL DEFAULT 'chrome'"),       # TLS fingerprint the client imitates
     ("nodes", "direct", "INTEGER NOT NULL DEFAULT 1"),       # 0 = reachable only through its relays
+    # End of the welcome trial. While premium_until still equals it, the premium is the
+    # trial alone; any grant or code moves premium_until past it.
+    ("users", "trial_until", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 
@@ -143,6 +146,10 @@ def grant_premium(con, user_id: int, days: int, amount: int = 0, note: str = "",
     con.execute("INSERT INTO payments (user_id, days, amount, note, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (user_id, days, max(0, amount), note, source, t))
     return until
+
+
+def is_trial(user, t: int) -> bool:
+    return bool(user["trial_until"]) and user["premium_until"] == user["trial_until"] and user["premium_until"] > t
 
 
 def now() -> int:

@@ -63,6 +63,7 @@ fun PremiumScreen(
     modifier: Modifier = Modifier,
 ) {
     val premium = account?.isPremium == true
+    val trial = premium && account?.trial == true
     val hasPremiumServers = account?.servers.orEmpty().any { it.tier == "premium" }
     var code by rememberSaveable { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
@@ -84,14 +85,14 @@ fun PremiumScreen(
         ) { Icon(Icons.Rounded.WorkspacePremium, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(42.dp)) }
         Spacer(Modifier.height(16.dp))
         Text(
-            stringResource(if (premium) R.string.premium_active else R.string.premium_title),
+            stringResource(if (trial) R.string.trial_active else if (premium) R.string.premium_active else R.string.premium_title),
             style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
         val until = account?.premiumUntil?.takeIf { premium }
         if (until != null) {
             Text(
-                stringResource(R.string.premium_until, DateFormat.getDateInstance(DateFormat.LONG).format(Date(until * 1000))),
+                stringResource(if (trial) R.string.trial_until else R.string.premium_until, DateFormat.getDateInstance(DateFormat.LONG).format(Date(until * 1000))),
                 style = MaterialTheme.typography.bodyLarge, color = status.protected,
             )
         } else {
@@ -120,7 +121,7 @@ fun PremiumScreen(
         val buyUrl = account?.buyUrl.orEmpty()
         if (buyUrl.isNotBlank()) {
             Button(onClick = { onBuy(buyUrl) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.medium) {
-                Text(stringResource(if (premium) R.string.extend_premium else R.string.buy_premium), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(if (premium && !trial) R.string.extend_premium else R.string.buy_premium), style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(20.dp))
         }

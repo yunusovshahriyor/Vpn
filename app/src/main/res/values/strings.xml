@@ -88,4 +88,6 @@
     <string name="tile_disconnecting">Disconnecting…</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
+    <string name="trial_active">Free trial is on</string>
+    <string name="trial_until">Premium is free until %1$s</string>
 </resources>

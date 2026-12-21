@@ -211,6 +211,7 @@ async function pageHome() {
       stat(money(s.revenue_month), 'Даромад дар ин моҳ', true),
       stat(s.payments_month, 'Пардохтҳо дар ин моҳ'),
       stat(s.premium, 'Премиум ҳозир'),
+      stat(s.trial, 'Дар давраи ройгон'),
       stat(s.users, 'Ҳамаи корбарон'),
       stat(s.active_24h, 'Фаъол дар 24 соат'),
       stat(s.new_today, 'Нав дар 24 соат'),
@@ -235,6 +236,7 @@ function paymentRow(p) {
 
 function planBadge(u) {
   if (u.banned) return h('span', { class: 'badge banned' }, 'Блок');
+  if (u.trial) return h('span', { class: 'badge ok' }, 'Озмоишӣ');
   if (u.premium_until) return h('span', { class: 'badge premium' }, 'Премиум');
   return h('span', { class: 'badge' }, 'Ройгон');
 }
@@ -260,7 +262,7 @@ async function pageUsers() {
   input.addEventListener('input', () => {
     userState.q = input.value; clearTimeout(timer); timer = setTimeout(() => load().catch(fail), 300);
   });
-  const chips = h('div', { class: 'chips' }, [['all', 'Ҳама'], ['premium', 'Премиум'], ['banned', 'Блок']].map(([k, label]) =>
+  const chips = h('div', { class: 'chips' }, [['all', 'Ҳама'], ['premium', 'Премиум'], ['trial', 'Озмоишӣ'], ['banned', 'Блок']].map(([k, label]) =>
     h('a', { class: 'chip' + (userState.filter === k ? ' on' : ''), href: '#/users', onclick: ev => {
       ev.preventDefault(); userState.filter = k;
       chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === ev.currentTarget));

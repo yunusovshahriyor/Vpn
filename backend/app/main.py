@@ -108,6 +108,7 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "user_id": user["id"],
             "plan": "premium" if premium else "free",
             "premium_until": user["premium_until"] if premium else 0,
+            "trial": db.is_trial(user, t),
             "servers": servers,
             "buy_url": config.BUY_URL,
             "support_url": config.SUPPORT_URL,
@@ -140,9 +141,13 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             con.execute("UPDATE users SET token_hash = ?, last_seen = ? WHERE id = ?",
                         (hash_token(token), t, existing["id"]))
         else:
+            # A new phone gets the welcome trial. ANDROID_ID survives reinstalls, so
+            # reinstalling does not start a second one.
+            trial = t + config.TRIAL_DAYS * 86400 if config.TRIAL_DAYS > 0 else 0
             con.execute(
-                "INSERT INTO users (device_id, token_hash, vless_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)",
-                (body.device_id, hash_token(token), db.new_vless_id(), t, t),
+                "INSERT INTO users (device_id, token_hash, vless_id, created_at, last_seen, premium_until, trial_until)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (body.device_id, hash_token(token), db.new_vless_id(), t, t, trial, trial),
             )
         syncer.kick()
         return {"token": token}

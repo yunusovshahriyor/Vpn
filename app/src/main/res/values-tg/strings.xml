@@ -88,4 +88,6 @@
     <string name="tile_disconnecting">Қатъ шуда истодааст…</string>
     <string name="language">Забон</string>
     <string name="language_system">Мисли система</string>
+    <string name="trial_active">Давраи ройгон фаъол аст</string>
+    <string name="trial_until">Премиум ройгон то %1$s</string>
 </resources>
