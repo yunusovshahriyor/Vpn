@@ -10,6 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import admin, config, db, google_auth, privacy
+from .bot import Bot
 from .links import flag, server_name, vless_link
 from .sync import Syncer
 
@@ -38,8 +39,11 @@ class RateLimiter:
         return True
 
 
-def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_sync: bool = True) -> FastAPI:
+def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_sync: bool = True,
+               bot: Bot | None = None) -> FastAPI:
     syncer = syncer or Syncer(db_path)
+    if bot is None and config.BOT_TOKEN:
+        bot = Bot(config.BOT_TOKEN, db_path, on_paid=syncer.kick)
     register_limit = RateLimiter(config.REGISTER_PER_HOUR)
     redeem_limit = RateLimiter(config.REDEEM_PER_HOUR)
 
@@ -49,13 +53,16 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        task = asyncio.create_task(syncer.run()) if run_sync else None
+        tasks = [asyncio.create_task(syncer.run())] if run_sync else []
+        if bot is not None and run_sync:
+            tasks.append(asyncio.create_task(bot.run()))
         yield
-        if task:
+        for task in tasks:
             task.cancel()
 
     app = FastAPI(title="Sipar VPN", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.syncer = syncer
+    app.state.bot = bot
 
     def get_db():
         con = db.connect(db_path)
@@ -117,8 +124,17 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "update": db.get_app_update(con),
             "announcements": db.announcements_for(con, premium, t),
             "currency": "₽",
-            **{k: v for k, v in db.get_links(con).items() if k != "share_url"},
+            **links_for(con, user),
         }
+
+    def links_for(con, user) -> dict:
+        links = {k: v for k, v in db.get_links(con).items() if k != "share_url"}
+        # With the Stars bot running, "Buy" opens it for this account; the app adds "_d<days>".
+        name = db.get_setting(con, "bot_username") if bot is not None else ""
+        if name:
+            links["buy_url"] = f"https://t.me/{name}?start=u{user['id']}"
+        links["buy_bot"] = bool(name)
+        return links
 
     def referral(con, user, t: int) -> dict | None:
         if config.REFERRAL_DAYS <= 0:

@@ -191,6 +191,7 @@ def install(app: FastAPI, get_db, syncer) -> None:
     class PlanIn(BaseModel):
         days: int = Field(ge=1, le=3650)
         price: int = Field(ge=0, le=1_000_000)
+        stars: int = Field(default=0, ge=0, le=100_000)   # 0 = from the ruble price
 
     class PlansIn(BaseModel):
         plans: list[PlanIn] = Field(max_length=4)
@@ -207,6 +208,24 @@ def install(app: FastAPI, get_db, syncer) -> None:
         import json
         db.set_setting(con, "plans", json.dumps([p.model_dump() for p in body.plans]))
         return {"plans": db.get_plans(con)}
+
+    @app.get("/admin/api/stars")
+    def star_payments(_=Depends(admin), con=Depends(get_db)):
+        rows = con.execute("SELECT * FROM star_payments ORDER BY created_at DESC LIMIT 100").fetchall()
+        name = db.get_setting(con, "bot_username")
+        return {"bot": name if app.state.bot is not None else "", "payments": [dict(r) for r in rows],
+                "star_rub": db.config.STAR_RUB}
+
+    @app.post("/admin/api/stars/{charge}/refund")
+    async def refund_stars(charge: str, _=Depends(admin), con=Depends(get_db)):
+        if app.state.bot is None:
+            raise HTTPException(400, "Бот фаъол нест")
+        try:
+            return await app.state.bot.refund(con, charge)
+        except KeyError:
+            raise HTTPException(404, "not found")
+        except RuntimeError as e:
+            raise HTTPException(502, f"Telegram: {e}")
 
     class LinksIn(BaseModel):
         buy_url: str = Field(default="", max_length=500)
@@ -316,7 +335,10 @@ def install(app: FastAPI, get_db, syncer) -> None:
 
     def user_detail(con, user_id: int) -> dict:
         u = load_user(con, user_id)
-        pays = con.execute("SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT 100", (user_id,)).fetchall()
+        pays = con.execute(
+            "SELECT p.*, s.charge_id, s.stars, s.refunded_at FROM payments p"
+            " LEFT JOIN star_payments s ON s.payment_id = p.id WHERE p.user_id = ? ORDER BY p.id DESC LIMIT 100",
+            (user_id,)).fetchall()
         invited = con.execute("SELECT COUNT(*) FROM users WHERE referred_by = ?", (user_id,)).fetchone()[0]
         return {**_user(u, db.now()), "invited": invited, "plans": db.get_plans(con), "payments": [dict(p) for p in pays]}
 

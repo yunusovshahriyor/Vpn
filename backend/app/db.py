@@ -129,6 +129,17 @@ def init(con: sqlite3.Connection) -> None:
         active      INTEGER NOT NULL DEFAULT 1,
         push        INTEGER NOT NULL DEFAULT 0    -- also as a phone notification
     )""")
+    # Telegram Stars payments (bot.py): the charge id makes a payment count once and allows a refund.
+    con.execute("""CREATE TABLE IF NOT EXISTS star_payments (
+        charge_id   TEXT PRIMARY KEY,
+        payment_id  INTEGER,
+        user_id     INTEGER NOT NULL,
+        tg_user_id  INTEGER NOT NULL,
+        days        INTEGER NOT NULL,
+        stars       INTEGER NOT NULL,
+        created_at  INTEGER NOT NULL,
+        refunded_at INTEGER
+    )""")
     if "push" not in {r["name"] for r in con.execute("PRAGMA table_info(announcements)")}:
         con.execute("ALTER TABLE announcements ADD COLUMN push INTEGER NOT NULL DEFAULT 0")
 
@@ -197,10 +208,18 @@ def get_plans(con) -> list[dict]:
     import json
     try:
         raw = json.loads(get_setting(con, "plans", DEFAULT_PLANS))
-        plans = [{"days": int(p["days"]), "price": int(p["price"])} for p in raw]
+        plans = [{"days": int(p["days"]), "price": int(p["price"]), "stars": int(p.get("stars") or 0)} for p in raw]
     except (ValueError, KeyError, TypeError):
         return []
     return sorted((p for p in plans if p["days"] > 0 and p["price"] >= 0), key=lambda p: p["days"])
+
+
+def stars_for(plan: dict) -> int:
+    """Price of a plan in Telegram Stars: set in the admin panel, else from the ruble price."""
+    import math
+    if plan.get("stars"):
+        return int(plan["stars"])
+    return max(1, math.ceil(plan["price"] / config.STAR_RUB))
 
 
 def plans_for_app(plans: list[dict]) -> list[dict]:
@@ -212,7 +231,7 @@ def plans_for_app(plans: list[dict]) -> list[dict]:
     for p in plans:
         per_day = p["price"] / p["days"]
         discount = round(100 * (1 - per_day / base)) if base > 0 else 0
-        out.append({**p, "per_month": round(per_day * 30), "discount": max(0, discount), "best": False})
+        out.append({**p, "stars": stars_for(p), "per_month": round(per_day * 30), "discount": max(0, discount), "best": False})
     top = max(out, key=lambda p: p["discount"])
     if top["discount"] > 0:
         top["best"] = True

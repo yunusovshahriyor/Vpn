@@ -152,8 +152,14 @@ fun PremiumScreen(
             val extend = premium && !trial
             Button(
                 onClick = {
-                    // Payment is by hand for now: the user pastes this into the chat, and the admin
-                    // sees which plan and which account (#ID) to grant.
+                    // The Stars bot: it knows the account from the link, and "_d<days>" makes it send
+                    // the invoice for the chosen plan at once. Premium turns on by itself after paying.
+                    if (account?.buyBot == true) {
+                        onBuy(if (chosen != null) buyUrl + "_d" + chosen.days else buyUrl)
+                        return@Button
+                    }
+                    // Payment by hand: the user pastes this into the chat, and the admin sees which
+                    // plan and which account (#ID) to grant.
                     if (chosen != null && account != null) {
                         val msg = res.getString(
                             R.string.buy_message, planName(res, chosen.days), money(chosen.price, currency), account.userId,
@@ -166,9 +172,21 @@ fun PremiumScreen(
                 modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.medium,
             ) {
                 Text(
-                    if (chosen != null) stringResource(if (extend) R.string.extend_for else R.string.buy_for, money(chosen.price, currency))
-                    else stringResource(if (extend) R.string.extend_premium else R.string.buy_premium),
+                    when {
+                        chosen != null && account?.buyBot == true && chosen.stars > 0 ->
+                            stringResource(if (extend) R.string.extend_for_stars else R.string.buy_for_stars, chosen.stars)
+                        chosen != null -> stringResource(if (extend) R.string.extend_for else R.string.buy_for, money(chosen.price, currency))
+                        else -> stringResource(if (extend) R.string.extend_premium else R.string.buy_premium)
+                    },
                     style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            if (account?.buyBot == true) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(if (account.supportUrl.isNotBlank()) R.string.stars_hint_card else R.string.stars_hint),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }
             Spacer(Modifier.height(20.dp))

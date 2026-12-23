@@ -15,7 +15,7 @@ ENV=/etc/sipar/backend.env
 PORT=8443
 BUY_URL=""
 SUPPORT_URL=""
-FILES="requirements.txt app/__init__.py app/config.py app/db.py app/links.py app/sync.py app/main.py app/cli.py app/admin.py app/admin_ui.py app/google_auth.py"
+FILES="requirements.txt app/__init__.py app/config.py app/db.py app/links.py app/sync.py app/main.py app/cli.py app/admin.py app/admin_ui.py app/google_auth.py app/privacy.py app/bot.py"
 
 die() { echo "Error: $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "run as root (sudo)"
@@ -77,6 +77,7 @@ SIPAR_BUY_URL=$BUY_URL
 SIPAR_SUPPORT_URL=$SUPPORT_URL
 SIPAR_TRIAL_DAYS=7
 SIPAR_GOOGLE_CLIENT_ID=
+SIPAR_BOT_TOKEN=
 SIPAR_REFERRAL_DAYS=3
 SIPAR_SHARE_URL=
 ENV
@@ -143,7 +144,11 @@ PY
 cmd_update() {
   fetch_code
   no_logs
+  # The bot token line, for servers installed before the bot existed.
+  grep -q '^SIPAR_BOT_TOKEN=' "$ENV" || echo 'SIPAR_BOT_TOKEN=' >> "$ENV"
   systemctl restart sipar-backend
+  sleep 3
+  systemctl is-active --quiet sipar-backend || die "backend did not start: journalctl -u sipar-backend -n 30"
   echo "Updated."
 }
 

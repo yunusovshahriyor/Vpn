@@ -35,7 +35,11 @@ data class AppUpdate(val code: Int, val name: String, val url: String, val notes
 }
 
 /** A Premium plan: [discount] in % against the shortest plan, [best] = the biggest saving. */
-data class Plan(val days: Int, val price: Long, val perMonth: Long, val discount: Int, val best: Boolean)
+data class Plan(
+    val days: Int, val price: Long, val perMonth: Long, val discount: Int, val best: Boolean,
+    /** Price in Telegram Stars when bought through the bot. */
+    val stars: Int = 0,
+)
 
 /** This user's invite code; [canEnter]: they may still enter a friend's code themselves. */
 data class Referral(
@@ -70,12 +74,14 @@ data class Account(
     val referral: Referral? = null,
     /** Only on a /v1/redeem answer: a friend's code was accepted, worth this many days. Not stored. */
     val redeemedReferralDays: Int = 0,
+    /** [buyUrl] is the Stars bot: payment is automatic, the app adds the chosen plan to the link. */
+    val buyBot: Boolean = false,
 ) {
     val isPremium: Boolean get() = plan == "premium"
 
     fun toJson(): String = JSONObject()
         .put("user_id", userId).put("plan", plan).put("premium_until", premiumUntil)
-        .put("buy_url", buyUrl).put("support_url", supportUrl).put("trial", trial)
+        .put("buy_url", buyUrl).put("buy_bot", buyBot).put("support_url", supportUrl).put("trial", trial)
         .put("email", email).put("google_enabled", googleEnabled)
         .put("currency", currency)
         .put("announcements", org.json.JSONArray(announcements.map {
@@ -88,7 +94,7 @@ data class Account(
         } ?: JSONObject.NULL)
         .put("plans", org.json.JSONArray(plans.map {
             JSONObject().put("days", it.days).put("price", it.price).put("per_month", it.perMonth)
-                .put("discount", it.discount).put("best", it.best)
+                .put("discount", it.discount).put("best", it.best).put("stars", it.stars)
         }))
         .put("referral", referral?.let {
             JSONObject().put("code", it.code).put("invited", it.invited).put("days", it.days)
@@ -115,7 +121,7 @@ data class Account(
                 plans = o.optJSONArray("plans")?.let { arr ->
                     (0 until arr.length()).map { i ->
                         val p = arr.getJSONObject(i)
-                        Plan(p.optInt("days"), p.optLong("price"), p.optLong("per_month"), p.optInt("discount"), p.optBoolean("best"))
+                        Plan(p.optInt("days"), p.optLong("price"), p.optLong("per_month"), p.optInt("discount"), p.optBoolean("best"), p.optInt("stars"))
                     }.filter { it.days > 0 }
                 }.orEmpty(),
                 currency = o.optString("currency", "₽").ifBlank { "₽" },
@@ -149,6 +155,7 @@ data class Account(
                 },
                 buyUrl = o.optString("buy_url"),
                 supportUrl = o.optString("support_url"),
+                buyBot = o.optBoolean("buy_bot"),
             )
         }
     }

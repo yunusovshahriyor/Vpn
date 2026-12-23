@@ -472,7 +472,7 @@ def test_plans_from_admin_reach_the_app(env, monkeypatch):
     assert (m["discount"], m["per_month"], m["best"]) == (0, 199, False)
     assert (q["discount"], q["per_month"], q["best"]) == (16, 166, False)
     assert (y["discount"], y["per_month"], y["best"]) == (38, 122, True)
-    assert a.get("/admin/api/users/1").json()["plans"][0] == {"days": 30, "price": 199}
+    assert a.get("/admin/api/users/1").json()["plans"][0] == {"days": 30, "price": 199, "stars": 0}
     bad = a.post("/admin/api/plans", json={"plans": [{"days": 30, "price": 1}, {"days": 30, "price": 2}]}, headers=H)
     assert bad.status_code == 400
     assert a.post("/admin/api/plans", json={"plans": []}, headers=H).status_code == 200

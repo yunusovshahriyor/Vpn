@@ -208,4 +208,8 @@
     <string name="support_failed">Не подключается? Напишите нам</string>
     <string name="support_copied">Ваш ID скопирован — вставьте его в сообщение</string>
     <string name="notif_news_channel">Новости и акции</string>
+    <string name="buy_for_stars">Оплатить %1$d ⭐</string>
+    <string name="extend_for_stars">Продлить · %1$d ⭐</string>
+    <string name="stars_hint">Оплата звёздами Telegram. Премиум включится сразу после оплаты.</string>
+    <string name="stars_hint_card">Оплата звёздами Telegram — Премиум включится сразу после оплаты. Нет звёзд? Напишите в поддержку, оплатите картой.</string>
 </resources>

@@ -198,4 +198,8 @@
     <string name="support_failed">Пайваст намешавад? Ба мо нависед</string>
     <string name="support_copied">ID-и шумо нусха гирифта шуд — онро ба паём гузоред</string>
     <string name="notif_news_channel">Хабарҳо ва аксияҳо</string>
+    <string name="buy_for_stars">Пардохт %1$d ⭐</string>
+    <string name="extend_for_stars">Дароз кардан · %1$d ⭐</string>
+    <string name="stars_hint">Пардохт бо ситораҳои Telegram. Премиум фавран баъд аз пардохт фаъол мешавад.</string>
+    <string name="stars_hint_card">Пардохт бо ситораҳои Telegram — Премиум фавран баъд аз пардохт фаъол мешавад. Ситора надоред? Ба дастгирӣ нависед, бо корт пардохт кунед.</string>
 </resources>

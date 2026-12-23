@@ -231,6 +231,25 @@ class DesignScreenshotTest {
         } } finally { java.util.Locale.setDefault(before) }
     }
 
+    @Test fun premium_stars_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru", screenHeight = 2600))
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru"))
+        try { snap {
+            PremiumScreen(
+                freeAccount.copy(
+                    plans = listOf(
+                        tj.sipar.vpn.api.Plan(30, 99, 99, 0, false, 71),
+                        tj.sipar.vpn.api.Plan(90, 249, 83, 16, false, 178),
+                        tj.sipar.vpn.api.Plan(365, 799, 66, 34, true, 571),
+                    ),
+                    buyUrl = "https://t.me/SiparPayBot?start=u1042", buyBot = true, supportUrl = "https://t.me/sipar_vpn",
+                ),
+                {}, { RedeemResult.Success },
+            )
+        } } finally { java.util.Locale.setDefault(before) }
+    }
+
     /** A mock of the reminder notifications (the system draws real ones; texts are the app's). */
     @Test fun reminders_mock_ru() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))

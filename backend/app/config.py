@@ -23,3 +23,7 @@ REFERRAL_WINDOW_DAYS = _int("SIPAR_REFERRAL_WINDOW_DAYS", 7)  # a friend's code 
 REFERRAL_MAX = _int("SIPAR_REFERRAL_MAX", 50)            # rewarded invites per inviter (the friend is always rewarded)
 # Download link put into the invite text (e.g. your Telegram channel); empty = text without a link.
 SHARE_URL = os.environ.get("SIPAR_SHARE_URL", "")
+# Telegram bot that sells Premium for Stars (token from @BotFather); empty = bot off.
+BOT_TOKEN = os.environ.get("SIPAR_BOT_TOKEN", "")
+# Rubles per Star, to price a plan in Stars when the admin panel gives none.
+STAR_RUB = float(os.environ.get("SIPAR_STAR_RUB", "1.4"))

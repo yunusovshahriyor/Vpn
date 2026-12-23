@@ -34,6 +34,7 @@ h1 { font-size: 26px; margin: 4px 0 16px; letter-spacing: -.3px; }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 22px 4px 10px; font-weight: 600; }
 .card { background: var(--card); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 .stat { background: var(--card); border-radius: var(--r); padding: 14px 16px; }
 .stat b { display: block; font-size: 26px; letter-spacing: -.5px; }
 .stat span { color: var(--dim); font-size: 13px; }
@@ -251,26 +252,34 @@ function updateCard(u) {
 }
 
 // Up to 4 plans; the app shows them on its Premium screen with the saving worked out.
-function plansCard(plans) {
+function plansCard(plans, stars) {
   const hints = [[30, 99], [90, 249], [365, 799], [180, '']];
+  const rate = stars.star_rub || 1.4;
   const rows = [0, 1, 2, 3].map(i => {
     const p = plans[i] || {};
     const days = h('input', { type: 'number', inputmode: 'numeric', min: '1', placeholder: hints[i][0] + ' рӯз', value: p.days || '' });
     const price = h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: hints[i][1] ? hints[i][1] + ' ₽' : '₽', value: p.price ?? '' });
-    return { days, price, el: h('div', { class: 'grid' }, h('div', {}, h('label', {}, 'Рӯзҳо'), days), h('div', {}, h('label', {}, 'Нарх, ₽'), price)) };
+    const st = h('input', { type: 'number', inputmode: 'numeric', min: '0', value: p.stars || '' });
+    const auto = () => { st.placeholder = price.value ? 'худкор ' + Math.max(1, Math.ceil(price.value / rate)) : 'худкор'; };
+    price.addEventListener('input', auto); auto();
+    return { days, price, st, el: h('div', { class: 'grid3' }, h('div', {}, h('label', {}, 'Рӯзҳо'), days),
+      h('div', {}, h('label', {}, 'Нарх, ₽'), price), h('div', {}, h('label', {}, 'Нарх, ⭐'), st)) };
   });
   return h('div', { class: 'card' },
     h('div', { class: 'muted' }, 'Дар барнома ҳамин нархҳо нишон дода мешаванд. Тахфиф аз рӯи нархи кӯтоҳтарин ҳисоб мешавад. Сатри холӣ = нест.'),
+    h('div', { class: 'muted' }, stars.bot
+      ? `⭐ Боти пардохт: @${stars.bot} — Премиум баъд аз пардохт худкор фаъол мешавад. Агар «⭐» холӣ бошад, нарх аз рубл ҳисоб мешавад (1 ⭐ ≈ ${rate} ₽).`
+      : '⭐ Боти пардохт хомӯш аст (SIPAR_BOT_TOKEN гузошта нашудааст).'),
     ...rows.map(r => r.el),
     h('div', { class: 'btns2' }, h('span'), h('button', { class: 'primary', onclick: async () => {
       const list = rows.filter(r => r.days.value && r.price.value !== '')
-        .map(r => ({ days: parseInt(r.days.value, 10), price: parseInt(r.price.value, 10) }));
+        .map(r => ({ days: parseInt(r.days.value, 10), price: parseInt(r.price.value, 10), stars: parseInt(r.st.value || '0', 10) }));
       try { await api('/plans', { plans: list }); toast('Нархҳо сабт шуданд'); } catch (e) { fail(e); }
     } }, 'Сабт кардан')));
 }
 
 async function pageHome() {
-  const [s, pays, pl, up, links] = await Promise.all([api('/stats'), api('/payments?limit=30'), api('/plans'), api('/app-update'), api('/links')]);
+  const [s, pays, pl, up, links, stars] = await Promise.all([api('/stats'), api('/payments?limit=30'), api('/plans'), api('/app-update'), api('/links'), api('/stars')]);
   const stat = (v, label, accent) => h('div', { class: 'stat' + (accent ? ' accent' : '') }, h('b', {}, v), h('span', {}, label));
   layout('#/',
     h('div', { class: 'row' },
@@ -292,7 +301,7 @@ async function pageHome() {
     h('h2', {}, 'Версияи нави барнома'),
     updateCard(up.update),
     h('h2', {}, 'Нархҳои Премиум'),
-    plansCard(pl.plans),
+    plansCard(pl.plans, stars),
     h('h2', {}, 'Охирин амалҳо'),
     pays.length ? h('div', { class: 'list' }, pays.map(paymentRow))
       : h('div', { class: 'empty' }, 'Ҳанӯз пардохт нест'),
@@ -301,12 +310,24 @@ async function pageHome() {
 
 function paymentRow(p) {
   const what = p.days > 0 ? `+${p.days} рӯз` : `${p.days} рӯз`;
-  const src = { admin: 'панел', code: 'код', cli: 'терминал', referral: 'даъват' }[p.source] || p.source;
+  const src = { admin: 'панел', code: 'код', cli: 'терминал', referral: 'даъват', stars: '⭐ Telegram Stars' }[p.source] || p.source;
   return h('a', { class: 'card', href: '#/user/' + p.user_id },
     h('div', { class: 'grow' },
       h('div', {}, h('b', {}, '#' + p.user_id), ' · ', what, p.amount ? ' · ' + money(p.amount) : ''),
       h('div', { class: 'muted' }, fmtDate(p.created_at), ' · ', src, p.note ? ' · ' + p.note : '')),
   );
+}
+
+// Stars payments of this user that can still be refunded (Telegram returns the Stars, Premium is taken back).
+function starRefunds(u, id) {
+  const list = u.payments.filter(p => p.charge_id && !p.refunded_at && p.days > 0);
+  if (!list.length) return '';
+  return h('div', {}, h('h2', {}, 'Пардохтҳои ⭐'), h('div', { class: 'list' }, list.map(p => h('div', { class: 'card' },
+    h('div', { class: 'grow' }, h('b', {}, `${p.stars} ⭐ · +${p.days} рӯз`), h('div', { class: 'muted' }, fmtDate(p.created_at))),
+    h('button', { class: 'ghost', onclick: async () => {
+      if (!confirm(`${p.stars} ⭐-ро ба корбар баргардонем? ${p.days} рӯзи Премиум бекор мешавад.`)) return;
+      try { await api(`/stars/${encodeURIComponent(p.charge_id)}/refund`, {}); toast('Баргардонида шуд'); pageUser(id); } catch (e) { fail(e); }
+    } }, 'Баргардонидан')))));
 }
 
 function planBadge(u) {
@@ -408,6 +429,7 @@ async function pageUser(id) {
       : h('button', { class: 'ghost wide mt16', onclick: act('erase', {},
           `Маълумоти #${u.id}-ро НЕСТ кунем? Калиди VPN, e-mail, Google ва Премиум пурра нест мешаванд. Инро баргардонидан мумкин нест.`,
           'Маълумот нест карда шуд') }, 'Нест кардани маълумот (бо дархости корбар)'),
+    starRefunds(u, id),
     h('h2', {}, 'Таърих'),
     u.payments.length ? h('div', { class: 'list' }, u.payments.map(paymentRow)) : h('div', { class: 'empty' }, 'Ҳанӯз чизе нест'),
   );

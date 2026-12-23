@@ -198,4 +198,8 @@
     <string name="support_failed">Not connecting? Write to us</string>
     <string name="support_copied">Your ID is copied: paste it into the message</string>
     <string name="notif_news_channel">News and offers</string>
+    <string name="buy_for_stars">Pay %1$d ⭐</string>
+    <string name="extend_for_stars">Extend · %1$d ⭐</string>
+    <string name="stars_hint">Payment with Telegram Stars. Premium turns on right after paying.</string>
+    <string name="stars_hint_card">Payment with Telegram Stars — Premium turns on right after paying. No Stars? Write to support to pay by card.</string>
 </resources>
