@@ -541,3 +541,35 @@ def test_links_from_admin_override_env(env, monkeypatch):
         "https://t.me/pay", "https://t.me/help", "https://t.me/chan")
     a.post("/admin/api/links", json={"buy_url": "", "support_url": "https://t.me/help", "share_url": ""}, headers=H)
     assert client.get("/v1/account", headers=h).json()["buy_url"] == ""  # cleared in the panel = off
+
+
+def test_privacy_page_and_erase(env, monkeypatch):
+    client, syncer, agent, path = env
+    r = client.get("/privacy")
+    assert r.status_code == 200 and "Политика конфиденциальности" in r.text and 'id=delete' in r.text
+    assert "default-src 'none'" in r.headers["content-security-policy"]
+    assert "Privacy Policy" in client.get("/privacy?lang=en").text
+    assert "Сиёсати махфият" in client.get("/privacy?lang=tg").text
+    assert "Политика" in client.get("/privacy?lang=xx").text
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    a.post("/admin/api/links", json={"support_url": "https://t.me/help\"><script>"}, headers=H)
+    page = client.get("/privacy").text
+    assert "https://t.me/help&quot;&gt;&lt;script&gt;" in page and "<script>" not in page
+
+    h = register(client, "phone-xx-1234")
+    client.get("/v1/account", headers=h)
+    a.post("/admin/api/users/1/premium", json={"days": 30, "amount": 99, "note": "Иван, Сбер"}, headers=H)
+    con = db.connect(path)
+    before = con.execute("SELECT * FROM users WHERE id = 1").fetchone()
+    u = a.post("/admin/api/users/1/erase", headers=H).json()
+    assert u["deleted"] and u["premium_until"] == 0 and u["email"] == "" and u["ref_code"] == ""
+    after = con.execute("SELECT * FROM users WHERE id = 1").fetchone()
+    assert after["device_id"] == "deleted-1" and after["vless_id"] != before["vless_id"]
+    assert after["token_hash"] != before["token_hash"]
+    pays = con.execute("SELECT amount, note FROM payments WHERE user_id = 1").fetchall()
+    assert [(p["amount"], p["note"]) for p in pays] == [(99, "")]          # totals kept, no names
+    assert client.get("/v1/account", headers=h).status_code == 401          # old token dead
+    # Same phone again: a fresh account, but no second trial.
+    acc = client.get("/v1/account", headers=register(client, "phone-xx-1234")).json()
+    assert acc["plan"] == "free"

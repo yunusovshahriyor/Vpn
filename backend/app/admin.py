@@ -45,6 +45,7 @@ def _user(u, t: int) -> dict:
         "referred_by": u["referred_by"],
         "banned": bool(u["banned"]),
         "note": u["note"],
+        "deleted": u["device_id"].startswith("deleted-"),
     }
 
 
@@ -346,6 +347,22 @@ def install(app: FastAPI, get_db, syncer) -> None:
     def ban(user_id: int, body: BanIn, _=Depends(admin), con=Depends(get_db)):
         load_user(con, user_id)
         con.execute("UPDATE users SET banned = ? WHERE id = ?", (int(body.banned), user_id))
+        syncer.kick()
+        return user_detail(con, user_id)
+
+    @app.post("/admin/api/users/{user_id}/erase")
+    def erase(user_id: int, _=Depends(admin), con=Depends(get_db)):
+        """A user's request to delete their data (privacy policy, "#delete"). The row stays, emptied,
+        so payment totals still add up; nothing in it points to the person any more. The phone's
+        "already had the trial" mark (seen_devices) stays, as the policy says."""
+        load_user(con, user_id)
+        con.execute(
+            "UPDATE users SET device_id = ?, token_hash = ?, vless_id = ?, email = '', google_sub = NULL,"
+            " ref_code = NULL, premium_until = 0, trial_until = 0, last_seen = 0, banned = 0, note = ?"
+            " WHERE id = ?",
+            (f"deleted-{user_id}", hashlib.sha256(db.new_token().encode()).hexdigest(), db.new_vless_id(), "удалён по запросу", user_id))
+        con.execute("UPDATE payments SET note = '' WHERE user_id = ?", (user_id,))
+        con.execute("UPDATE codes SET note = '' WHERE redeemed_by = ?", (user_id,))
         syncer.kick()
         return user_detail(con, user_id)
 

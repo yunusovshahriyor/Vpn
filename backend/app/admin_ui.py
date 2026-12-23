@@ -404,6 +404,10 @@ async function pageUser(id) {
       u.banned
         ? h('button', { onclick: act('ban', { banned: false }, null, 'Аз блок баровардем') }, 'Аз блок баровардан')
         : h('button', { class: 'danger', onclick: act('ban', { banned: true }, `#${u.id}-ро блок кунем? VPN барояш қатъ мешавад.`, 'Блок шуд') }, 'Блок кардан')),
+    u.deleted ? h('div', { class: 'muted mt16' }, 'Маълумоти ин корбар бо дархосташ нест карда шудааст.')
+      : h('button', { class: 'ghost wide mt16', onclick: act('erase', {},
+          `Маълумоти #${u.id}-ро НЕСТ кунем? Калиди VPN, e-mail, Google ва Премиум пурра нест мешаванд. Инро баргардонидан мумкин нест.`,
+          'Маълумот нест карда шуд') }, 'Нест кардани маълумот (бо дархости корбар)'),
     h('h2', {}, 'Таърих'),
     u.payments.length ? h('div', { class: 'list' }, u.payments.map(paymentRow)) : h('div', { class: 'empty' }, 'Ҳанӯз чизе нест'),
   );

@@ -104,7 +104,7 @@ ENV
   fi
   cat > "$CONF" <<JSON
 {
-  "log": { "loglevel": "warning" },
+  "log": { "loglevel": "warning", "access": "none" },
   "api": { "tag": "api", "listen": "127.0.0.1:10085", "services": ["HandlerService", "StatsService"] },
   "inbounds": [{
     "listen": "0.0.0.0", "port": $PORT, "protocol": "vless", "tag": "vless-in",
@@ -258,7 +258,7 @@ relay_base_config() {
   mkdir -p "$(dirname "$CONF")"
   cat > "$CONF" <<'JSON'
 {
-  "log": { "loglevel": "warning" },
+  "log": { "loglevel": "warning", "access": "none" },
   "inbounds": [],
   "outbounds": [ { "protocol": "freedom", "tag": "direct" } ]
 }

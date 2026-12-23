@@ -90,7 +90,7 @@ After=network-online.target
 [Service]
 EnvironmentFile=$ENV
 WorkingDirectory=$DIR
-ExecStart=$DIR/venv/bin/uvicorn app.main:build --factory --host 0.0.0.0 --port \${SIPAR_PORT} --ssl-certfile /etc/sipar/backend.crt --ssl-keyfile /etc/sipar/backend.key --no-server-header
+ExecStart=$DIR/venv/bin/uvicorn app.main:build --factory --host 0.0.0.0 --port \${SIPAR_PORT} --ssl-certfile /etc/sipar/backend.crt --ssl-keyfile /etc/sipar/backend.key --no-server-header --no-access-log
 Restart=always
 RestartSec=3
 
@@ -115,8 +115,34 @@ ADMIN
   cmd_info
 }
 
+# No logs of who visits what: the API keeps no per-request log, and Xray on this machine keeps no
+# access log (connection IP + site). Servers installed before this get it on update.
+no_logs() {
+  local unit=/etc/systemd/system/sipar-backend.service
+  if [[ -f $unit ]] && ! grep -q -- '--no-access-log' "$unit"; then
+    sed -i 's|--no-server-header|--no-server-header --no-access-log|' "$unit"
+    systemctl daemon-reload
+  fi
+  local xc=${SIPAR_CONF:-/usr/local/etc/xray/config.json}
+  if [[ -f $xc ]] && python3 - "$xc" <<'PY'
+import json, sys
+p = sys.argv[1]
+c = json.load(open(p))
+log = c.setdefault("log", {})
+if log.get("access") == "none":
+    sys.exit(1)
+log["access"] = "none"
+json.dump(c, open(p, "w"), indent=2)
+PY
+  then
+    systemctl restart xray 2>/dev/null || true
+    echo "Xray access log turned off."
+  fi
+}
+
 cmd_update() {
   fetch_code
+  no_logs
   systemctl restart sipar-backend
   echo "Updated."
 }

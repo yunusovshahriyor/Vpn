@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import admin, config, db, google_auth
+from . import admin, config, db, google_auth, privacy
 from .links import flag, server_name, vless_link
 from .sync import Syncer
 
@@ -183,6 +183,7 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
         code: str = Field(min_length=4, max_length=40)
 
     admin.install(app, get_db, syncer)
+    privacy.install(app, get_db)
 
     @app.get("/health")
     def health():
