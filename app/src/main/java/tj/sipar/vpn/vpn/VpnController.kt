@@ -27,6 +27,17 @@ object VpnController {
     private val _traffic = MutableStateFlow(Traffic())
     val traffic: StateFlow<Traffic> = _traffic.asStateFlow()
 
+    /** Wall-clock time a free session ends, while one runs; null otherwise. */
+    private val _freeEndsAt = MutableStateFlow<Long?>(null)
+    val freeEndsAt: StateFlow<Long?> = _freeEndsAt.asStateFlow()
+
+    /** The last connection was ended by the free plan's 1-hour limit (until the next connect). */
+    private val _freeLimitHit = MutableStateFlow(false)
+    val freeLimitHit: StateFlow<Boolean> = _freeLimitHit.asStateFlow()
+
+    internal fun setFreeEndsAt(t: Long?) { _freeEndsAt.value = t }
+    internal fun setFreeLimitHit(v: Boolean) { _freeLimitHit.value = v }
+
     internal fun update(state: VpnState) { _state.value = state }
     internal fun updateTraffic(t: Traffic) { _traffic.value = t }
 }

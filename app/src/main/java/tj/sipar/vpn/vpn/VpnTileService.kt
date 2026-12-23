@@ -59,6 +59,11 @@ class VpnTileService : TileService() {
     }
 
     override fun onClick() {
+        // Free plan: the tile only opens the app, which explains that it is a Premium feature.
+        if (tj.sipar.vpn.data.FreePlan.isFreeNow(applicationContext)) {
+            openApp(promo = true)
+            return
+        }
         when (VpnController.state.value) {
             is VpnState.Connected, is VpnState.Connecting -> SiparVpnService.disconnect(this)
             is VpnState.Disconnecting -> Unit
@@ -78,11 +83,14 @@ class VpnTileService : TileService() {
     }
 
     @SuppressLint("StartActivityAndCollapseDeprecated")
-    private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun openApp(promo: Boolean = false) {
+        // CLEAR_TOP + SINGLE_TOP: reuse a running app (onNewIntent) instead of stacking a second one.
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.EXTRA_TILE_PROMO, promo)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(
-                PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                PendingIntent.getActivity(this, if (promo) 1 else 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             )
         } else {
             @Suppress("DEPRECATION")

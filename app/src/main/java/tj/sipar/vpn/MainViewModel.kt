@@ -46,6 +46,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val managedMode: Boolean = accounts.enabled
 
     val state: StateFlow<VpnState> = VpnController.state
+    val freeEndsAt: StateFlow<Long?> = VpnController.freeEndsAt
+    val freeLimitHit: StateFlow<Boolean> = VpnController.freeLimitHit
+
+    private val _tilePromo = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** A free user tapped the Quick Settings tile; the app explains it is a Premium feature. */
+    val tilePromo: StateFlow<Boolean> = _tilePromo
+    fun showTilePromo(v: Boolean) { _tilePromo.value = v }
     val traffic: StateFlow<Traffic> = VpnController.traffic
 
     val settings: StateFlow<AppSettings> =

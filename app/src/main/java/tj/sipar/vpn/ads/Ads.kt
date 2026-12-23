@@ -78,31 +78,50 @@ object Ads {
         initialized = true
     }
 
+    /** At most one interstitial in this long, counted from the last one shown. */
+    private const val MIN_GAP_MS = 5 * 60 * 1000L
+    private var entryPending = true      // the process just started: that is an entry too
+    private var loading = false
+    private var lastShownAt = 0L         // SystemClock.elapsedRealtime()
+
+    /** The app went to the background (not a rotation or language change). Call from onStop. */
+    fun onAppLeft(activity: ComponentActivity) {
+        if (!activity.isChangingConfigurations) entryPending = true
+    }
+
     /**
-     * Interstitial on a cold start. Shown at most once per launch, and only if it loads within
-     * [LOAD_TIMEOUT_MS]: an ad popping up later, in the middle of using the app, is worse than none.
-     * Premium users, the trial and the very first start (no account yet) get none.
+     * Interstitial each time the user comes into the app (call from onStart), at most once per
+     * [MIN_GAP_MS], and only if it loads within [LOAD_TIMEOUT_MS]: an ad popping up later, in the
+     * middle of using the app, is worse than none. Premium users, the trial and the very first
+     * start (no account yet) get none.
      */
-    fun interstitialOnLaunch(activity: ComponentActivity) {
+    fun onAppEntry(activity: ComponentActivity) {
         val unit = BuildConfig.YANDEX_INTERSTITIAL
-        if (unit.isBlank()) return
+        if (unit.isBlank() || !entryPending || loading) return
+        entryPending = false
+        if (lastShownAt != 0L && android.os.SystemClock.elapsedRealtime() - lastShownAt < MIN_GAP_MS) return
+        loading = true
         activity.lifecycleScope.launch {
-            val account = AccountRepository(activity).account.first()
-            if (account == null || account.isPremium) return@launch
-            val ad = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-                init(activity)
-                loadInterstitial(activity, unit)
-            } ?: return@launch
-            if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
-            ad.setAdEventListener(object : InterstitialAdEventListener {
-                override fun onAdShown() {}
-                override fun onAdFailedToShow(adError: AdError) { Log.w(TAG, "interstitial: ${adError.description}") }
-                override fun onAdDismissed() {}
-                override fun onAdClicked() {}
-                override fun onAdImpression(impressionData: ImpressionData?) {}
-            })
-            ad.show(activity)
+            try { showInterstitial(activity, unit) } finally { loading = false }
         }
+    }
+
+    private suspend fun showInterstitial(activity: ComponentActivity, unit: String) {
+        val account = AccountRepository(activity).account.first()
+        if (account == null || account.isPremium) return
+        val ad = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+            init(activity)
+            loadInterstitial(activity, unit)
+        } ?: return
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        ad.setAdEventListener(object : InterstitialAdEventListener {
+            override fun onAdShown() { lastShownAt = android.os.SystemClock.elapsedRealtime() }
+            override fun onAdFailedToShow(adError: AdError) { Log.w(TAG, "interstitial: ${adError.description}") }
+            override fun onAdDismissed() {}
+            override fun onAdClicked() {}
+            override fun onAdImpression(impressionData: ImpressionData?) {}
+        })
+        ad.show(activity)
     }
 
     private suspend fun loadInterstitial(context: Context, unit: String): InterstitialAd? {

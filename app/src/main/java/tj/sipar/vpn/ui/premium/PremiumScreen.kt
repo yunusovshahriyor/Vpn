@@ -22,6 +22,8 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.ToggleOn
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
@@ -112,6 +114,8 @@ fun PremiumScreen(
                 // Benefits follow what the backend really offers: ads are always the difference,
                 // extra locations only once there are premium servers.
                 Benefit(Icons.Rounded.Block, stringResource(R.string.benefit_ads))
+                Benefit(Icons.Rounded.Timer, stringResource(R.string.benefit_no_limit))
+                Benefit(Icons.Rounded.ToggleOn, stringResource(R.string.benefit_quick_tile))
                 if (hasPremiumServers) {
                     Benefit(Icons.Rounded.Public, stringResource(R.string.benefit_locations))
                     Benefit(Icons.Rounded.Bolt, stringResource(R.string.benefit_speed))

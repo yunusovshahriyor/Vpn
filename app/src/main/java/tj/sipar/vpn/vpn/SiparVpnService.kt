@@ -50,6 +50,7 @@ class SiparVpnService : VpnService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
     private var statsJob: Job? = null
+    private var limitJob: Job? = null
     private var tun: ParcelFileDescriptor? = null
     private var core: CoreController? = null
 
@@ -103,13 +104,61 @@ class SiparVpnService : VpnService() {
             core = controller
 
             VpnController.update(VpnState.Connected(server.name, System.currentTimeMillis()))
+            VpnController.setFreeLimitHit(false)
             statsJob = scope.launch { collectStats(controller) }
+            if (server.managed) startFreeLimit()
         } catch (t: Throwable) {
             Log.e(TAG, "start failed", t)
             stopCore()
             VpnController.update(VpnState.Failed(t.message ?: "Unknown error"))
             stopSelfCleanly()
         }
+    }
+
+    /** Free plan: a connection to our servers ends after an hour; Premium (also bought meanwhile) never. */
+    private fun startFreeLimit() {
+        limitJob?.cancel()
+        limitJob = scope.launch {
+            if (!tj.sipar.vpn.data.FreePlan.isFree(this@SiparVpnService)) return@launch
+            VpnController.setFreeEndsAt(System.currentTimeMillis() + tj.sipar.vpn.data.FreePlan.SESSION_MS)
+            delay(tj.sipar.vpn.data.FreePlan.SESSION_MS)
+            if (!tj.sipar.vpn.data.FreePlan.isFree(this@SiparVpnService)) {
+                VpnController.setFreeEndsAt(null)
+                return@launch
+            }
+            // Flag and notice first: stopping the service cancels this scope.
+            VpnController.setFreeLimitHit(true)
+            notifyLimit()
+            limitJob = null // stopTunnel() must not cancel this coroutine while it runs
+            lock.withLock { stopTunnel() }
+        }
+    }
+
+    private fun notifyLimit() {
+        val nm = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                NotificationChannel(LIMIT_CHANNEL_ID, getString(R.string.notif_limit_channel), NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        val open = PendingIntent.getActivity(
+            this, 2, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        nm.notify(
+            LIMIT_NOTIF_ID,
+            NotificationCompat.Builder(this, LIMIT_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_shield)
+                .setContentTitle(getString(R.string.notif_limit_title))
+                .setContentText(getString(R.string.notif_limit_text))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(getString(R.string.notif_limit_text)))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build(),
+        )
     }
 
     /** Xray returns byte counters since the previous query: poll once a second. */
@@ -135,6 +184,9 @@ class SiparVpnService : VpnService() {
     private fun stopCore() {
         statsJob?.cancel()
         statsJob = null
+        limitJob?.cancel()
+        limitJob = null
+        VpnController.setFreeEndsAt(null)
         runCatching { core?.stopLoop() }
         core = null
         runCatching { tun?.close() }
@@ -205,6 +257,8 @@ class SiparVpnService : VpnService() {
         private const val TAG = "SiparVpn"
         private const val CHANNEL_ID = "vpn_status"
         private const val NOTIF_ID = 42
+        private const val LIMIT_CHANNEL_ID = "free_limit"
+        private const val LIMIT_NOTIF_ID = 43
         const val ACTION_CONNECT = "tj.sipar.vpn.CONNECT"
         const val ACTION_DISCONNECT = "tj.sipar.vpn.DISCONNECT"
         const val EXTRA_LINK = "link"

@@ -12,6 +12,11 @@ import tj.sipar.vpn.ui.navigation.SiparApp
 import tj.sipar.vpn.ui.theme.SiparTheme
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Opened by a free user's tap on the Quick Settings tile: explain it is a Premium feature. */
+        const val EXTRA_TILE_PROMO = "tile_promo"
+    }
+
     private val viewModel: MainViewModel by viewModels()
 
     override fun attachBaseContext(newBase: Context) {
@@ -21,13 +26,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Only on a real start, not when the screen is rebuilt (rotation, language change).
-        if (savedInstanceState == null) tj.sipar.vpn.ads.Ads.interstitialOnLaunch(this)
+        // Not when the screen is rebuilt (rotation, language change): the intent is the old one.
+        if (savedInstanceState == null) handleIntent(intent)
         setContent {
             val settings = viewModel.settings.collectAsStateWithLifecycle().value
             SiparTheme(themeMode = settings.themeMode) {
                 SiparApp(viewModel)
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_TILE_PROMO, false) == true) viewModel.showTilePromo(true)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        tj.sipar.vpn.ads.Ads.onAppEntry(this)
+    }
+
+    override fun onStop() {
+        tj.sipar.vpn.ads.Ads.onAppLeft(this)
+        super.onStop()
     }
 }

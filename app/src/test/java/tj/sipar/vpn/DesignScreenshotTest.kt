@@ -172,4 +172,32 @@ class DesignScreenshotTest {
             },
         )
     }
+
+    @Test fun home_free_countdown_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap {
+            HomeScreen(
+                VpnState.Connected(server.name, System.currentTimeMillis() - 754_000),
+                Traffic(downBytesPerSec = 2_457_600, upBytesPerSec = 318_000), server, false, {}, {}, {},
+                showLocation = false, freeEndsAt = java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.HOUR_OF_DAY, 15); set(java.util.Calendar.MINUTE, 35)
+                }.timeInMillis,
+            )
+        }
+    }
+
+    @Test fun home_free_hour_over_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { HomeScreen(VpnState.Disconnected, Traffic(), server, false, {}, {}, {}, showLocation = false, freeLimitHit = true) }
+    }
+
+    @Test fun tile_promo_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { tj.sipar.vpn.ui.premium.TilePromoDialog({}, {}) }
+    }
+
+    @Test fun premium_free_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { PremiumScreen(freeAccount, {}, { RedeemResult.Success }) }
+    }
 }

@@ -75,6 +75,10 @@ fun HomeScreen(
     noServerHint: String? = null,
     /** Ad slot under the speed tiles (free users). */
     banner: (@Composable () -> Unit)? = null,
+    /** Free plan: when the running connection ends (wall-clock millis). */
+    freeEndsAt: Long? = null,
+    /** The last connection was ended by the free plan's 1-hour limit. */
+    freeLimitHit: Boolean = false,
 ) {
     val context = LocalContext.current
     val status = LocalStatusColors.current
@@ -145,13 +149,17 @@ fun HomeScreen(
                 is VpnState.Connected -> null
                 is VpnState.Failed -> state.message
                 is VpnState.Connecting -> if (showLocation) stringResource(R.string.securing_tunnel, state.serverName) else null
-                else -> if (server == null && noServerHint != null) noServerHint
+                else -> if (server != null && freeLimitHit && state is VpnState.Disconnected) stringResource(R.string.free_hour_over)
+                    else if (server == null && noServerHint != null) noServerHint
                     else stringResource(if (server == null) R.string.add_server_first else R.string.tap_to_connect)
             }
             if (state is VpnState.Connected) {
                 ConnectionTimer(state.sinceMillis)
             } else {
-                Text(sub ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    sub ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
             }
 
             Spacer(Modifier.height(16.dp))
@@ -168,7 +176,13 @@ fun HomeScreen(
                 contentDescription = stringResource(if (power == PowerState.OFF) R.string.action_connect else R.string.action_disconnect),
             )
 
-            if (state is VpnState.Connected && showLocation) {
+            if (state is VpnState.Connected && freeEndsAt != null) {
+                Text(
+                    stringResource(R.string.free_until, android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(freeEndsAt))),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (state is VpnState.Connected && showLocation) {
                 Text(
                     stringResource(R.string.connected_via, state.serverName),
                     style = MaterialTheme.typography.labelMedium,

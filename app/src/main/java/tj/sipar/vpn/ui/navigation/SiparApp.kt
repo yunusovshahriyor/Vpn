@@ -63,6 +63,9 @@ fun SiparApp(vm: MainViewModel) {
     val servers by vm.servers.collectAsStateWithLifecycle()
     val pinging by vm.pinging.collectAsStateWithLifecycle()
     val account by vm.account.collectAsStateWithLifecycle()
+    val freeEndsAt by vm.freeEndsAt.collectAsStateWithLifecycle()
+    val freeLimitHit by vm.freeLimitHit.collectAsStateWithLifecycle()
+    val tilePromo by vm.tilePromo.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
     val syncError by vm.syncError.collectAsStateWithLifecycle()
     // With our own servers there is a single location: no Locations tab.
@@ -140,6 +143,8 @@ fun SiparApp(vm: MainViewModel) {
                     onDisconnect = vm::disconnect,
                     onOpenServers = { if (vm.managedMode) vm.refreshAccount() else go(Tab.SERVERS.route) },
                     showLocation = !vm.managedMode,
+                    freeEndsAt = freeEndsAt,
+                    freeLimitHit = freeLimitHit,
                     // Free users only; a new user (no account yet) and the trial count as Premium.
                     banner = if (vm.managedMode && account?.isPremium == false && tj.sipar.vpn.ads.Ads.bannerEnabled) {
                         { tj.sipar.vpn.ads.Ads.Banner(maxHeightDp = 100, onClose = { go(Tab.PREMIUM.route) }) }
@@ -204,6 +209,13 @@ fun SiparApp(vm: MainViewModel) {
                 )
             }
         }
+    }
+
+    if (tilePromo) {
+        tj.sipar.vpn.ui.premium.TilePromoDialog(
+            onBuy = { vm.showTilePromo(false); go(Tab.PREMIUM.route) },
+            onDismiss = { vm.showTilePromo(false) },
+        )
     }
 }
 
