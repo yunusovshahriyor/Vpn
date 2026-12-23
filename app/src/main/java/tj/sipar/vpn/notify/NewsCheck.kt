@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
@@ -94,7 +93,7 @@ object NewsCheck {
         if (a.buttonText.isNotBlank() && a.buttonUrl.isNotBlank()) {
             val url = PendingIntent.getActivity(
                 context, 2000 + req,
-                Intent(Intent.ACTION_VIEW, Uri.parse(a.buttonUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                tj.sipar.vpn.util.Links.intentFor(context, a.buttonUrl),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             b.addAction(0, a.buttonText, url)

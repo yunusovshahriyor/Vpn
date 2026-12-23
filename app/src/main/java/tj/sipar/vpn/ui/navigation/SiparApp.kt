@@ -1,7 +1,6 @@
 package tj.sipar.vpn.ui.navigation
 
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import tj.sipar.vpn.ui.premium.PremiumScreen
@@ -199,7 +198,7 @@ fun SiparApp(vm: MainViewModel) {
             composable(Tab.PREMIUM.route) {
                 PremiumScreen(
                     account = account,
-                    onBuy = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                    onBuy = { url -> tj.sipar.vpn.util.Links.open(context, url) },
                     onRedeem = vm::redeem,
                     onGoogleSignIn = if (googleShown) googleSignIn else null,
                 )
@@ -326,7 +325,7 @@ private fun openSupport(context: android.content.Context, url: String, userId: L
 
 /** The download page or APK opens in the browser (or Telegram), which handles the download. */
 private fun openUpdate(context: android.content.Context, url: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    tj.sipar.vpn.util.Links.open(context, url)
 }
 
 private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
