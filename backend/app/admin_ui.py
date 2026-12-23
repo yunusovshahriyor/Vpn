@@ -49,9 +49,9 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: v
 .badge.banned { background: rgba(255,92,122,.15); color: var(--rose); }
 .badge.ok { background: rgba(46,230,166,.13); color: var(--mint); }
 .err { color: var(--rose); font-size: 13px; }
-input, select { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+input, select, textarea { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
   padding: 12px 14px; font: inherit; outline: none; }
-input:focus { border-color: var(--violet); }
+input:focus, textarea:focus { border-color: var(--violet); }
 label { display: block; color: var(--dim); font-size: 13px; margin: 10px 2px 6px; }
 button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer;
   background: var(--card2); color: var(--text); }
@@ -200,6 +200,35 @@ function showLogin() {
 }
 
 // ---------- pages ----------
+// The app compares this with its own version: newer = "update available"; below min = must update.
+function updateCard(u) {
+  u = u || {};
+  const code = h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: 'масалан 15', value: u.code || '' });
+  const name = h('input', { placeholder: 'масалан 0.12.0', value: u.name || '' });
+  const url = h('input', { type: 'url', placeholder: 'https://… (пайванди APK ё канали Telegram)', value: u.url || '' });
+  const notes = h('textarea', { rows: '3', placeholder: 'Чӣ нав аст (ба забони корбарон)' }, u.notes || '');
+  const min = h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: 'холӣ = ҳатмӣ нест', value: u.min_code || '' });
+  const field = (label, el) => h('div', {}, h('label', {}, label), el);
+  return h('div', { class: 'card' },
+    h('div', { class: 'muted' }, 'Вақте ки APK-и нав мебарояд, рақами versionCode-и онро ин ҷо нависед. Корбарони версияи кӯҳна паёми «Версияи нав» мебинанд.'),
+    h('div', { class: 'grid' }, field('Рақами версия (versionCode)', code), field('Номи версия', name)),
+    field('Пайванди боргирӣ', url),
+    field('Чӣ нав аст', notes),
+    field('Ҳатмӣ барои версияҳои пасттар аз (versionCode)', min),
+    h('div', { class: 'btns2' },
+      h('button', { class: 'ghost', onclick: async () => {
+        if (!confirm('Паёми навсозиро хомӯш кунем?')) return;
+        try { await api('/app-update', { code: 0 }); toast('Хомӯш шуд'); pageHome(); } catch (e) { fail(e); }
+      } }, 'Хомӯш кардан'),
+      h('button', { class: 'primary', onclick: async () => {
+        try {
+          await api('/app-update', { code: parseInt(code.value || '0', 10), name: name.value.trim(), url: url.value.trim(),
+                                    notes: notes.value.trim(), min_code: parseInt(min.value || '0', 10) });
+          toast('Сабт шуд');
+        } catch (e) { fail(e); }
+      } }, 'Сабт кардан')));
+}
+
 // Up to 4 plans; the app shows them on its Premium screen with the saving worked out.
 function plansCard(plans) {
   const hints = [[30, 99], [90, 249], [365, 799], [180, '']];
@@ -220,7 +249,7 @@ function plansCard(plans) {
 }
 
 async function pageHome() {
-  const [s, pays, pl] = await Promise.all([api('/stats'), api('/payments?limit=30'), api('/plans')]);
+  const [s, pays, pl, up] = await Promise.all([api('/stats'), api('/payments?limit=30'), api('/plans'), api('/app-update')]);
   const stat = (v, label, accent) => h('div', { class: 'stat' + (accent ? ' accent' : '') }, h('b', {}, v), h('span', {}, label));
   layout('#/',
     h('div', { class: 'row' },
@@ -237,6 +266,8 @@ async function pageHome() {
       stat(s.active_30d, 'Фаъол дар 30 рӯз'),
       stat(money(s.revenue_total), 'Даромади умумӣ'),
     ),
+    h('h2', {}, 'Версияи нави барнома'),
+    updateCard(up.update),
     h('h2', {}, 'Нархҳои Премиум'),
     plansCard(pl.plans),
     h('h2', {}, 'Охирин амалҳо'),

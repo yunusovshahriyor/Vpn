@@ -163,4 +163,10 @@
     <string name="remind_text_trial">Премиум харед, то бе реклама ва бе маҳдудияти 1 соат бимонед.</string>
     <string name="remind_from_price">Аз %1$s дар як моҳ.</string>
     <string name="remind_text_ended">Реклама ва маҳдудияти 1 соат баргаштанд. Барои нест кардани онҳо Премиум харед.</string>
+    <string name="update_title">Версияи нав %1$s</string>
+    <string name="update_required_title">Барномаро навсозӣ кунед</string>
+    <string name="update_default_notes">Навсозӣ кунед, то VPN тез ва бе қатъ кор кунад: мо бастанҳоро дарҳол ислоҳ мекунем.</string>
+    <string name="update_required_text">Ин версия дигар дастгирӣ намешавад ва метавонад пайваст нашавад. Версияи навро насб кунед — як дақиқа вақт мегирад.</string>
+    <string name="update_now">Навсозӣ</string>
+    <string name="update_available">Нав: %1$s</string>
 </resources>

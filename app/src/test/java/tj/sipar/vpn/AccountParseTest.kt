@@ -46,4 +46,16 @@ class AccountParseTest {
         org.junit.Assert.assertEquals(0, back.redeemedReferralDays) // a one-off answer, not stored
         org.junit.Assert.assertNull(tj.sipar.vpn.api.Account.parse(org.json.JSONObject("""{"referral":null}""")).referral)
     }
+
+    @org.junit.Test fun parsesUpdate() {
+        val a = tj.sipar.vpn.api.Account.parse(org.json.JSONObject(
+            """{"update":{"code":15,"name":"0.12.0","url":"https://t.me/x","notes":"N","min_code":12}}"""
+        ))
+        val u = a.update!!
+        org.junit.Assert.assertEquals(tj.sipar.vpn.api.AppUpdate(15, "0.12.0", "https://t.me/x", "N", 12), u)
+        org.junit.Assert.assertTrue(u.isNewerThan(14) && !u.isNewerThan(15))
+        org.junit.Assert.assertTrue(u.isRequiredFor(11) && !u.isRequiredFor(12))
+        org.junit.Assert.assertEquals(u, tj.sipar.vpn.api.Account.fromJson(a.toJson()).update)
+        org.junit.Assert.assertNull(tj.sipar.vpn.api.Account.parse(org.json.JSONObject("""{"update":null}""")).update)
+    }
 }

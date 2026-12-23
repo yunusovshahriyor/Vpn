@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +71,9 @@ fun SettingsScreen(
     /** Optional Google account: null hides the row, "" = not signed in. */
     googleEmail: String? = null,
     onGoogle: () -> Unit = {},
+    /** Name of a newer version announced by the backend; the version row then opens [onUpdate]. */
+    updateName: String? = null,
+    onUpdate: () -> Unit = {},
 ) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) }
@@ -118,7 +122,14 @@ fun SettingsScreen(
             }
             ValueItem(Icons.Rounded.Palette, stringResource(R.string.theme), themeLabels.getValue(settings.themeMode)) { themeDialog = true }
             Divider()
-            ValueItem(Icons.Rounded.Info, stringResource(R.string.version), versionName, onClick = null)
+            if (updateName != null) {
+                ValueItem(
+                    Icons.Rounded.SystemUpdate, stringResource(R.string.version),
+                    versionName + " · " + stringResource(R.string.update_available, updateName), onClick = onUpdate,
+                )
+            } else {
+                ValueItem(Icons.Rounded.Info, stringResource(R.string.version), versionName, onClick = null)
+            }
             if (coreVersion.isNotBlank()) {
                 Divider()
                 ValueItem(Icons.Rounded.Memory, stringResource(R.string.core), coreVersion, onClick = null)

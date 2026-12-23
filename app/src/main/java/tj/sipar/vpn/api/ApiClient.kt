@@ -21,6 +21,12 @@ data class RemoteServer(
     val link: String?,
 )
 
+/** The newest app version; versions below [minCode] must update. */
+data class AppUpdate(val code: Int, val name: String, val url: String, val notes: String, val minCode: Int) {
+    fun isNewerThan(current: Int) = code > current
+    fun isRequiredFor(current: Int) = current < minCode
+}
+
 /** A Premium plan: [discount] in % against the shortest plan, [best] = the biggest saving. */
 data class Plan(val days: Int, val price: Long, val perMonth: Long, val discount: Int, val best: Boolean)
 
@@ -49,6 +55,8 @@ data class Account(
     /** Premium plans set in the admin panel, shortest first; empty = just the buy button. */
     val plans: List<Plan> = emptyList(),
     val currency: String = "₽",
+    /** Latest app version announced in the admin panel; null = none. */
+    val update: AppUpdate? = null,
     /** Invite a friend; null when the backend has invites off. */
     val referral: Referral? = null,
     /** Only on a /v1/redeem answer: a friend's code was accepted, worth this many days. Not stored. */
@@ -61,6 +69,10 @@ data class Account(
         .put("buy_url", buyUrl).put("support_url", supportUrl).put("trial", trial)
         .put("email", email).put("google_enabled", googleEnabled)
         .put("currency", currency)
+        .put("update", update?.let {
+            JSONObject().put("code", it.code).put("name", it.name).put("url", it.url)
+                .put("notes", it.notes).put("min_code", it.minCode)
+        } ?: JSONObject.NULL)
         .put("plans", org.json.JSONArray(plans.map {
             JSONObject().put("days", it.days).put("price", it.price).put("per_month", it.perMonth)
                 .put("discount", it.discount).put("best", it.best)
@@ -94,6 +106,9 @@ data class Account(
                     }.filter { it.days > 0 }
                 }.orEmpty(),
                 currency = o.optString("currency", "₽").ifBlank { "₽" },
+                update = o.optJSONObject("update")?.let {
+                    AppUpdate(it.optInt("code"), it.optString("name"), it.optString("url"), it.optString("notes"), it.optInt("min_code"))
+                }?.takeIf { it.code > 0 && it.url.isNotBlank() },
                 referral = o.optJSONObject("referral")?.let {
                     Referral(
                         code = it.optString("code"), invited = it.optInt("invited"), days = it.optInt("days"),

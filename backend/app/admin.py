@@ -207,6 +207,27 @@ def install(app: FastAPI, get_db, syncer) -> None:
         db.set_setting(con, "plans", json.dumps([p.model_dump() for p in body.plans]))
         return {"plans": db.get_plans(con)}
 
+    class AppUpdateIn(BaseModel):
+        code: int = Field(ge=0, le=2_000_000_000)          # 0 = no update announced
+        name: str = Field(default="", max_length=32)
+        url: str = Field(default="", max_length=500)
+        notes: str = Field(default="", max_length=1000)
+        min_code: int = Field(default=0, ge=0, le=2_000_000_000)  # older than this must update
+
+    @app.get("/admin/api/app-update")
+    def get_app_update(_=Depends(admin), con=Depends(get_db)):
+        return {"update": db.get_app_update(con)}
+
+    @app.post("/admin/api/app-update")
+    def set_app_update(body: AppUpdateIn, _=Depends(admin), con=Depends(get_db)):
+        import json
+        if body.code and not body.url.startswith(("https://", "http://", "tg://")):
+            raise HTTPException(400, "Пайванд бояд бо https:// сар шавад")
+        if body.min_code > body.code:
+            raise HTTPException(400, "Версияи ҳатмӣ аз версияи нав калон буда наметавонад")
+        db.set_setting(con, "app_update", json.dumps(body.model_dump()) if body.code else "null")
+        return {"update": db.get_app_update(con)}
+
     @app.get("/admin/api/payments")
     def payments(limit: int = 50, _=Depends(admin), con=Depends(get_db)):
         rows = con.execute("SELECT * FROM payments ORDER BY id DESC LIMIT ?", (max(1, min(limit, 500)),)).fetchall()

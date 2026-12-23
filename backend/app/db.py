@@ -191,6 +191,19 @@ def plans_for_app(plans: list[dict]) -> list[dict]:
     return out
 
 
+def get_app_update(con) -> dict | None:
+    """Latest app version set in the admin panel: {"code", "name", "url", "notes", "min_code"}."""
+    import json
+    try:
+        u = json.loads(get_setting(con, "app_update", "null"))
+    except ValueError:
+        return None
+    if not isinstance(u, dict) or not u.get("code") or not u.get("url"):
+        return None
+    return {"code": int(u["code"]), "name": str(u.get("name", "")), "url": str(u["url"]),
+            "notes": str(u.get("notes", "")), "min_code": int(u.get("min_code") or 0)}
+
+
 def add_bonus(con, user_id: int, days: int, note: str, source: str) -> int:
     """Free Premium days (invites). A user still on the welcome trial stays "trial" (the trial
     just gets longer), so the admin panel does not count them as a paying Premium user."""

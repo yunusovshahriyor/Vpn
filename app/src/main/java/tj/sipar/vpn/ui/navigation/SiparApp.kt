@@ -214,6 +214,9 @@ fun SiparApp(vm: MainViewModel) {
                     language = remember { tj.sipar.vpn.data.AppLanguage.current(context) },
                     onLanguage = { tag -> context.findActivity()?.let { tj.sipar.vpn.data.AppLanguage.set(it, tag) } },
                     googleEmail = if (googleShown) account0?.email.orEmpty() else null,
+                    updateName = account?.update?.takeIf { it.isNewerThan(tj.sipar.vpn.BuildConfig.VERSION_CODE) }
+                        ?.let { it.name.ifBlank { "#${it.code}" } },
+                    onUpdate = { account?.update?.let { openUpdate(context, it.url) } },
                     onGoogle = {
                         scope.launch {
                             (googleSignIn() as? RedeemResult.Error)?.let {
@@ -224,6 +227,16 @@ fun SiparApp(vm: MainViewModel) {
                 )
             }
         }
+    }
+
+    val updateOffer by vm.updateOffer.collectAsStateWithLifecycle()
+    updateOffer?.let { u ->
+        tj.sipar.vpn.ui.update.UpdateDialog(
+            update = u,
+            required = u.isRequiredFor(tj.sipar.vpn.BuildConfig.VERSION_CODE),
+            onUpdate = { openUpdate(context, u.url) },
+            onLater = { vm.snoozeUpdate(u.code) },
+        )
     }
 
     val openPremium by vm.openPremium.collectAsStateWithLifecycle()
@@ -240,6 +253,11 @@ fun SiparApp(vm: MainViewModel) {
             onDismiss = { vm.showTilePromo(false) },
         )
     }
+}
+
+/** The download page or APK opens in the browser (or Telegram), which handles the download. */
+private fun openUpdate(context: android.content.Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {

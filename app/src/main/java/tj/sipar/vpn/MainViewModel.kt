@@ -56,6 +56,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val tilePromo: StateFlow<Boolean> = _tilePromo
     fun showTilePromo(v: Boolean) { _tilePromo.value = v }
 
+
     private val _openPremium = MutableStateFlow(false)
     /** Opened from a reminder: show the Premium tab (then reset). */
     val openPremium: StateFlow<Boolean> = _openPremium
@@ -84,6 +85,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     val account: StateFlow<Account?> = accounts.account.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val updatePrefs = app.getSharedPreferences("app_update", android.content.Context.MODE_PRIVATE)
+    private val _updateSnoozed = MutableStateFlow(updatePrefs.getInt("snoozed_code", 0) to updatePrefs.getLong("snoozed_at", 0L))
+
+    /** The update dialog: shown for a newer version unless "Later" was tapped for it in the last day. */
+    val updateOffer: StateFlow<tj.sipar.vpn.api.AppUpdate?> = combine(account, _updateSnoozed) { acc, (code, at) ->
+        acc?.update?.takeIf { u ->
+            u.isNewerThan(BuildConfig.VERSION_CODE) &&
+                (u.isRequiredFor(BuildConfig.VERSION_CODE) || code != u.code || System.currentTimeMillis() - at > 24 * 60 * 60 * 1000L)
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun snoozeUpdate(code: Int) {
+        val now = System.currentTimeMillis()
+        updatePrefs.edit().putInt("snoozed_code", code).putLong("snoozed_at", now).apply()
+        _updateSnoozed.value = code to now
+    }
 
     private val _syncing = MutableStateFlow(false)
     val syncing: StateFlow<Boolean> = _syncing.asStateFlow()

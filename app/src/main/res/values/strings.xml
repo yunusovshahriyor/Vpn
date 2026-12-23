@@ -163,4 +163,10 @@
     <string name="remind_text_trial">Buy Premium to keep no ads and no 1-hour limit.</string>
     <string name="remind_from_price">From %1$s a month.</string>
     <string name="remind_text_ended">Ads and the 1-hour limit are back. Get Premium to remove them.</string>
+    <string name="update_title">New version %1$s</string>
+    <string name="update_required_title">Please update the app</string>
+    <string name="update_default_notes">Update to keep the VPN fast and working: we fix blocks as soon as they appear.</string>
+    <string name="update_required_text">This version is no longer supported and may stop connecting. Install the new one: it takes a minute.</string>
+    <string name="update_now">Update</string>
+    <string name="update_available">New: %1$s</string>
 </resources>

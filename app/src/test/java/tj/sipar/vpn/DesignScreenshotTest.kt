@@ -276,4 +276,21 @@ class DesignScreenshotTest {
             }
         }
     }
+
+    private val update = tj.sipar.vpn.api.AppUpdate(15, "0.12.0", "https://t.me/x", "", minCode = 0)
+
+    @Test fun update_dialog_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { tj.sipar.vpn.ui.update.UpdateDialog(update, required = false, onUpdate = {}, onLater = {}) }
+    }
+
+    @Test fun update_required_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { tj.sipar.vpn.ui.update.UpdateDialog(update.copy(minCode = 15), required = true, onUpdate = {}, onLater = {}) }
+    }
+
+    @Test fun settings_update_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { SettingsScreen(AppSettings(), "0.11.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {}, updateName = "0.12.0") }
+    }
 }

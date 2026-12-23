@@ -477,3 +477,20 @@ def test_plans_from_admin_reach_the_app(env, monkeypatch):
     assert bad.status_code == 400
     assert a.post("/admin/api/plans", json={"plans": []}, headers=H).status_code == 200
     assert client.get("/v1/account", headers=h).json()["plans"] == []
+
+
+def test_app_update_from_admin(env, monkeypatch):
+    client, syncer, agent, path = env
+    h = register(client)
+    assert client.get("/v1/account", headers=h).json()["update"] is None
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    assert a.post("/admin/api/app-update", json={"code": 15, "url": "ftp://x"}, headers=H).status_code == 400
+    assert a.post("/admin/api/app-update", json={"code": 15, "url": "https://x", "min_code": 16}, headers=H).status_code == 400
+    r = a.post("/admin/api/app-update", json={"code": 15, "name": "0.12.0", "url": "https://t.me/sipar/10",
+                                              "notes": "Быстрее", "min_code": 12}, headers=H)
+    assert r.status_code == 200
+    assert client.get("/v1/account", headers=h).json()["update"] == {
+        "code": 15, "name": "0.12.0", "url": "https://t.me/sipar/10", "notes": "Быстрее", "min_code": 12}
+    assert a.post("/admin/api/app-update", json={"code": 0}, headers=H).json()["update"] is None
+    assert client.get("/v1/account", headers=h).json()["update"] is None

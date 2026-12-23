@@ -173,4 +173,10 @@
     <string name="remind_text_trial">Купите Премиум, чтобы и дальше без рекламы и без ограничения в 1 час.</string>
     <string name="remind_from_price">От %1$s в месяц.</string>
     <string name="remind_text_ended">Вернулись реклама и ограничение в 1 час. Оформите Премиум, чтобы убрать их.</string>
+    <string name="update_title">Новая версия %1$s</string>
+    <string name="update_required_title">Обновите приложение</string>
+    <string name="update_default_notes">Обновитесь, чтобы VPN работал быстро и стабильно: мы исправляем блокировки, как только они появляются.</string>
+    <string name="update_required_text">Эта версия больше не поддерживается и может перестать подключаться. Установите новую — это займёт минуту.</string>
+    <string name="update_now">Обновить</string>
+    <string name="update_available">Доступна %1$s</string>
 </resources>
