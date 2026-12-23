@@ -160,11 +160,15 @@ def grant_premium(con, user_id: int, days: int, amount: int = 0, note: str = "",
     return until
 
 
+# Starting prices until the admin panel saves its own (saving an empty list turns plans off).
+DEFAULT_PLANS = '[{"days": 30, "price": 99}, {"days": 90, "price": 249}, {"days": 365, "price": 799}]'
+
+
 def get_plans(con) -> list[dict]:
     """Premium plans set in the admin panel: [{"days", "price"}], shortest first. Empty = none."""
     import json
     try:
-        raw = json.loads(get_setting(con, "plans", "[]"))
+        raw = json.loads(get_setting(con, "plans", DEFAULT_PLANS))
         plans = [{"days": int(p["days"]), "price": int(p["price"])} for p in raw]
     except (ValueError, KeyError, TypeError):
         return []

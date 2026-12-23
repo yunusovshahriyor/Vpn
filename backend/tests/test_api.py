@@ -458,7 +458,9 @@ def test_referral_off(env, monkeypatch):
 def test_plans_from_admin_reach_the_app(env, monkeypatch):
     client, syncer, agent, path = env
     h = register(client)
-    assert client.get("/v1/account", headers=h).json()["plans"] == []
+    start = client.get("/v1/account", headers=h).json()["plans"]  # starting prices, before the panel saves any
+    assert [(p["days"], p["price"], p["per_month"], p["discount"], p["best"]) for p in start] == [
+        (30, 99, 99, 0, False), (90, 249, 83, 16, False), (365, 799, 66, 34, True)]
     a = admin_client(path, monkeypatch)
     a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
     r = a.post("/admin/api/plans", json={"plans": [{"days": 365, "price": 1490}, {"days": 30, "price": 199},

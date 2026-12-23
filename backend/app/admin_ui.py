@@ -202,7 +202,7 @@ function showLogin() {
 // ---------- pages ----------
 // Up to 4 plans; the app shows them on its Premium screen with the saving worked out.
 function plansCard(plans) {
-  const hints = [[30, 199], [90, 499], [365, 1490], [180, '']];
+  const hints = [[30, 99], [90, 249], [365, 799], [180, '']];
   const rows = [0, 1, 2, 3].map(i => {
     const p = plans[i] || {};
     const days = h('input', { type: 'number', inputmode: 'numeric', min: '1', placeholder: hints[i][0] + ' рӯз', value: p.days || '' });

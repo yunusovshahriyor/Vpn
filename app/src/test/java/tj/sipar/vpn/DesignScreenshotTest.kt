@@ -217,9 +217,9 @@ class DesignScreenshotTest {
             PremiumScreen(
                 freeAccount.copy(
                     plans = listOf(
-                        tj.sipar.vpn.api.Plan(30, 199, 199, 0, false),
-                        tj.sipar.vpn.api.Plan(90, 499, 166, 16, false),
-                        tj.sipar.vpn.api.Plan(365, 1490, 122, 38, true),
+                        tj.sipar.vpn.api.Plan(30, 99, 99, 0, false),
+                        tj.sipar.vpn.api.Plan(90, 249, 83, 16, false),
+                        tj.sipar.vpn.api.Plan(365, 799, 66, 34, true),
                     ),
                     referral = tj.sipar.vpn.api.Referral("K7Q3MX", invited = 2, days = 3, canEnter = true, shareUrl = ""),
                 ),
