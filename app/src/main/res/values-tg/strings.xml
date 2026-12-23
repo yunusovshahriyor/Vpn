@@ -187,4 +187,10 @@
     <string name="split_value_except">Ҳама, ба ғайр аз %1$d</string>
     <string name="split_saved">Сабт шуд</string>
     <string name="benefit_split">VPN танҳо барои барномаҳои интихобшуда</string>
+    <string name="connect_on_boot">Ҳангоми фаъол шудани телефон</string>
+    <string name="connect_on_boot_desc">VPN пас аз бозоғозӣ худ ба худ фаъол мешавад</string>
+    <string name="premium_feature">Имконияти Премиум</string>
+    <string name="connect_once_first">Аввал як бор дастӣ пайваст шавед — он гоҳ Android барои VPN иҷозат медиҳад.</string>
+    <string name="auto_premium_only">Оғози худкор — имконияти Премиум. Барои пайваст шудан барномаро кушоед.</string>
+    <string name="benefit_auto">Ҳангоми фаъол шудани телефон худаш фаъол мешавад</string>
 </resources>

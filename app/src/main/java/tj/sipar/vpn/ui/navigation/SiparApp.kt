@@ -233,6 +233,16 @@ fun SiparApp(vm: MainViewModel) {
                     onAddOwnKey = if (vm.managedMode) pasteKeys else null,
                     // Per-app VPN is Premium on our servers; with own keys (no backend) it is open.
                     splitLocked = vm.managedMode && account?.isPremium != true,
+                    bootLocked = vm.managedMode && account?.isPremium != true,
+                    onConnectOnBoot = { on ->
+                        when {
+                            vm.managedMode && account?.isPremium != true -> go(Tab.PREMIUM.route)
+                            // Without the VPN permission (given at the first connection) Android cannot start it at boot.
+                            on && android.net.VpnService.prepare(context) != null ->
+                                Toast.makeText(context, context.getString(R.string.connect_once_first), Toast.LENGTH_LONG).show()
+                            else -> vm.setConnectOnBoot(on)
+                        }
+                    },
                     onSplit = {
                         if (vm.managedMode && account?.isPremium != true) go(Tab.PREMIUM.route) else nav.navigate(APPS_ROUTE)
                     },

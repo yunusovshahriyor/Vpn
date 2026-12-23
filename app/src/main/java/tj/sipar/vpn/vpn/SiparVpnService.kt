@@ -69,16 +69,33 @@ class SiparVpnService : VpnService() {
             scope.launch { lock.withLock { stopTunnel() } }
             return START_NOT_STICKY
         }
-        val server = intent?.getStringExtra(EXTRA_LINK)?.let { Server.fromLink(it) }
-        if (server == null) {
+        // Started by the app or the tile (ACTION_CONNECT with a link), or by the system: Android's
+        // "Always-on VPN" and our start at boot give no link, so the last server is used.
+        val byUser = intent?.action == ACTION_CONNECT
+        val link = intent?.getStringExtra(EXTRA_LINK) ?: VpnTileService.lastLink(this)
+        val parsed = link?.let { Server.fromLink(it) }
+        if (parsed == null) {
             VpnController.update(VpnState.Failed(getString(R.string.error_no_server)))
             stopSelfCleanly()
             return START_NOT_STICKY
         }
-        val bypassRu = intent.getBooleanExtra(EXTRA_BYPASS_RU, true)
-        VpnTileService.rememberLink(this, server.link)
-        startInForeground(server)
-        scope.launch { lock.withLock { startTunnel(server, bypassRu) } }
+        VpnTileService.rememberLink(this, parsed.link)
+        startInForeground(parsed)
+        scope.launch {
+            lock.withLock {
+                val server = parsed.copy(managed = tj.sipar.vpn.data.FreePlan.isOurServer(this@SiparVpnService, parsed.link))
+                val settings = tj.sipar.vpn.data.SettingsRepository(this@SiparVpnService).settings.first()
+                // Starting without the user is Premium on our servers (a free session would end
+                // after an hour, and Always-on would just start it again).
+                if (!byUser && server.managed && tj.sipar.vpn.data.FreePlan.isFree(this@SiparVpnService)) {
+                    VpnController.update(VpnState.Failed(getString(R.string.auto_premium_only)))
+                    stopSelfCleanly()
+                    return@withLock
+                }
+                val bypassRu = if (intent?.hasExtra(EXTRA_BYPASS_RU) == true) intent.getBooleanExtra(EXTRA_BYPASS_RU, true) else settings.bypassRu
+                startTunnel(server, bypassRu)
+            }
+        }
         return START_NOT_STICKY
     }
 
@@ -300,6 +317,8 @@ class SiparVpnService : VpnService() {
         const val LIMIT_NOTIF_ID = 43
         const val ACTION_CONNECT = "tj.sipar.vpn.CONNECT"
         const val ACTION_DISCONNECT = "tj.sipar.vpn.DISCONNECT"
+        /** Started at boot, not by the user. */
+        const val ACTION_AUTO = "tj.sipar.vpn.AUTO"
         const val EXTRA_LINK = "link"
         const val EXTRA_BYPASS_RU = "bypass_ru"
 

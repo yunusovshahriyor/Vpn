@@ -30,6 +30,17 @@ object FreePlan {
         return repo.account.first()?.isPremium != true
     }
 
+    /**
+     * The link is one of our servers (from the account), not a key the user pasted. The service
+     * gets only the link, and Server.fromLink cannot tell the two apart.
+     */
+    suspend fun isOurServer(context: Context, link: String): Boolean {
+        val repo = AccountRepository(context)
+        if (!repo.enabled) return false
+        val l = link.trim()
+        return repo.account.first()?.servers.orEmpty().any { it.link?.trim() == l }
+    }
+
     /** For callers that must answer at once (a tile tap); a small local read. */
     fun isFreeNow(context: Context): Boolean = runBlocking { isFree(context) }
 }

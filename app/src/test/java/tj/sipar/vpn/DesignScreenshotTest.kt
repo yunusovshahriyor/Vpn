@@ -324,6 +324,17 @@ class DesignScreenshotTest {
             SettingsScreen(
                 AppSettings(splitMode = tj.sipar.vpn.data.SplitMode.ONLY, splitApps = setOf("a", "b", "c")),
                 "0.11.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {}, onSplit = {},
+                onConnectOnBoot = {}, bootLocked = false,
+            )
+        }
+    }
+
+    @Test fun settings_free_locked_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap {
+            SettingsScreen(
+                AppSettings(), "0.11.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {},
+                onSplit = {}, splitLocked = true, onConnectOnBoot = {}, bootLocked = true,
             )
         }
     }

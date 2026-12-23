@@ -197,4 +197,10 @@
     <string name="split_value_except">Все, кроме %1$d</string>
     <string name="split_saved">Сохранено</string>
     <string name="benefit_split">VPN только для выбранных приложений</string>
+    <string name="connect_on_boot">При включении телефона</string>
+    <string name="connect_on_boot_desc">VPN включится сам после перезагрузки</string>
+    <string name="premium_feature">Функция Премиум</string>
+    <string name="connect_once_first">Сначала подключитесь один раз вручную — тогда Android даст разрешение на VPN.</string>
+    <string name="auto_premium_only">Автозапуск — функция Премиум. Откройте приложение, чтобы подключиться.</string>
+    <string name="benefit_auto">Включается сам при включении телефона</string>
 </resources>

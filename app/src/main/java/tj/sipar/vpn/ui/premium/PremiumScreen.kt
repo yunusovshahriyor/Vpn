@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -122,6 +123,7 @@ fun PremiumScreen(
                 Benefit(Icons.Rounded.Timer, stringResource(R.string.benefit_no_limit))
                 Benefit(Icons.Rounded.ToggleOn, stringResource(R.string.benefit_quick_tile))
                 Benefit(Icons.Rounded.Apps, stringResource(R.string.benefit_split))
+                Benefit(Icons.Rounded.PowerSettingsNew, stringResource(R.string.benefit_auto))
                 if (hasPremiumServers) {
                     Benefit(Icons.Rounded.Public, stringResource(R.string.benefit_locations))
                     Benefit(Icons.Rounded.Bolt, stringResource(R.string.benefit_speed))

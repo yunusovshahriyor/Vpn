@@ -187,4 +187,10 @@
     <string name="split_value_except">All but %1$d</string>
     <string name="split_saved">Saved</string>
     <string name="benefit_split">VPN only for the apps you choose</string>
+    <string name="connect_on_boot">When the phone starts</string>
+    <string name="connect_on_boot_desc">The VPN turns on by itself after a restart</string>
+    <string name="premium_feature">Premium feature</string>
+    <string name="connect_once_first">Connect once by hand first: Android asks for the VPN permission then.</string>
+    <string name="auto_premium_only">Automatic start is a Premium feature. Open the app to connect.</string>
+    <string name="benefit_auto">Turns on by itself when the phone starts</string>
 </resources>

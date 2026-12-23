@@ -268,5 +268,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setAutoConnect(v: Boolean) = viewModelScope.launch { repo.setAutoConnect(v) }
     fun setBypassRu(v: Boolean) = viewModelScope.launch { repo.setBypassRu(v) }
+    fun setConnectOnBoot(v: Boolean) = viewModelScope.launch { repo.setConnectOnBoot(v) }
     fun setTheme(v: ThemeMode) = viewModelScope.launch { repo.setTheme(v) }
 }

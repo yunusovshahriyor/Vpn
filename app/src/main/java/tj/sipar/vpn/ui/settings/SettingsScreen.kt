@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
@@ -78,6 +79,9 @@ fun SettingsScreen(
     /** "Apps through VPN": null hides the row; [splitLocked] = a Premium feature for this user. */
     onSplit: (() -> Unit)? = null,
     splitLocked: Boolean = false,
+    /** "Connect when the phone starts": null hides it; [bootLocked] = a Premium feature for this user. */
+    onConnectOnBoot: ((Boolean) -> Unit)? = null,
+    bootLocked: Boolean = false,
 ) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) }
@@ -97,6 +101,14 @@ fun SettingsScreen(
         SectionHeader(stringResource(R.string.section_connection))
         SettingsGroup {
             SwitchItem(Icons.Rounded.Bolt, stringResource(R.string.auto_connect), stringResource(R.string.auto_connect_desc), settings.autoConnect, onAutoConnect)
+            if (onConnectOnBoot != null) {
+                Divider()
+                SwitchItem(
+                    Icons.Rounded.PowerSettingsNew, stringResource(R.string.connect_on_boot),
+                    stringResource(if (bootLocked) R.string.premium_feature else R.string.connect_on_boot_desc),
+                    settings.connectOnBoot && !bootLocked, onConnectOnBoot,
+                )
+            }
             Divider()
             SwitchItem(Icons.AutoMirrored.Rounded.AltRoute, stringResource(R.string.bypass_ru), stringResource(R.string.bypass_ru_desc), settings.bypassRu, onBypassRu)
             Divider()
