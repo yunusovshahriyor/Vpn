@@ -169,4 +169,6 @@
     <string name="update_required_text">Ин версия дигар дастгирӣ намешавад ва метавонад пайваст нашавад. Версияи навро насб кунед — як дақиқа вақт мегирад.</string>
     <string name="update_now">Навсозӣ</string>
     <string name="update_available">Нав: %1$s</string>
+    <string name="ok">Фаҳмо</string>
+    <string name="close">Пӯшидан</string>
 </resources>

@@ -228,6 +228,40 @@ def install(app: FastAPI, get_db, syncer) -> None:
         db.set_setting(con, "app_update", json.dumps(body.model_dump()) if body.code else "null")
         return {"update": db.get_app_update(con)}
 
+    class AnnouncementIn(BaseModel):
+        title: str = Field(min_length=1, max_length=120)
+        body: str = Field(default="", max_length=2000)
+        button_text: str = Field(default="", max_length=40)
+        button_url: str = Field(default="", max_length=500)
+        audience: str = Field(default="all", pattern="^(all|free|premium)$")
+        days: int = Field(default=7, ge=1, le=365)
+
+    @app.get("/admin/api/announcements")
+    def list_announcements(_=Depends(admin), con=Depends(get_db)):
+        t = db.now()
+        rows = con.execute("SELECT * FROM announcements ORDER BY id DESC LIMIT 30").fetchall()
+        return [{**dict(r), "running": bool(r["active"]) and r["expires_at"] > t} for r in rows]
+
+    @app.post("/admin/api/announcements")
+    def create_announcement(body: AnnouncementIn, _=Depends(admin), con=Depends(get_db)):
+        if bool(body.button_text.strip()) != bool(body.button_url.strip()):
+            raise HTTPException(400, "Барои тугма ҳам матн ва ҳам пайванд лозим аст")
+        if body.button_url and not body.button_url.startswith(("https://", "http://", "tg://")):
+            raise HTTPException(400, "Пайванд бояд бо https:// сар шавад")
+        t = db.now()
+        cur = con.execute(
+            "INSERT INTO announcements (title, body, button_text, button_url, audience, created_at, expires_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (body.title.strip(), body.body.strip(), body.button_text.strip(), body.button_url.strip(),
+             body.audience, t, t + body.days * 86400))
+        return {"id": cur.lastrowid}
+
+    @app.post("/admin/api/announcements/{ann_id}/stop")
+    def stop_announcement(ann_id: int, _=Depends(admin), con=Depends(get_db)):
+        if con.execute("UPDATE announcements SET active = 0 WHERE id = ?", (ann_id,)).rowcount == 0:
+            raise HTTPException(404, "not found")
+        return {"ok": True}
+
     @app.get("/admin/api/payments")
     def payments(limit: int = 50, _=Depends(admin), con=Depends(get_db)):
         rows = con.execute("SELECT * FROM payments ORDER BY id DESC LIMIT ?", (max(1, min(limit, 500)),)).fetchall()

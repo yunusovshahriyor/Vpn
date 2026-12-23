@@ -293,4 +293,17 @@ class DesignScreenshotTest {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
         snap { SettingsScreen(AppSettings(), "0.11.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {}, updateName = "0.12.0") }
     }
+
+    @Test fun announcement_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap {
+            tj.sipar.vpn.ui.update.AnnouncementDialog(
+                tj.sipar.vpn.api.Announcement(
+                    1, "Скидка 50% на год", "Только до воскресенья: Премиум на год за 399 ₽ вместо 799 ₽.",
+                    "Купить", "https://t.me/x",
+                ),
+                onButton = {}, onClose = {},
+            )
+        }
+    }
 }

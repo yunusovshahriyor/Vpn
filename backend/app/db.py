@@ -116,6 +116,18 @@ def init(con: sqlite3.Connection) -> None:
     # after its account moved to another phone by Google sign-in.
     con.execute("CREATE TABLE IF NOT EXISTS seen_devices (device_id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL)")
     con.execute("INSERT OR IGNORE INTO seen_devices SELECT device_id, created_at FROM users")
+    # Messages to users from the admin panel; the app shows each once when it is opened.
+    con.execute("""CREATE TABLE IF NOT EXISTS announcements (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        title       TEXT NOT NULL,
+        body        TEXT NOT NULL DEFAULT '',
+        button_text TEXT NOT NULL DEFAULT '',
+        button_url  TEXT NOT NULL DEFAULT '',
+        audience    TEXT NOT NULL DEFAULT 'all',  -- all | free | premium
+        created_at  INTEGER NOT NULL,
+        expires_at  INTEGER NOT NULL,
+        active      INTEGER NOT NULL DEFAULT 1
+    )""")
 
 
 def get_setting(con, key: str, default: str = "") -> str:
@@ -202,6 +214,15 @@ def get_app_update(con) -> dict | None:
         return None
     return {"code": int(u["code"]), "name": str(u.get("name", "")), "url": str(u["url"]),
             "notes": str(u.get("notes", "")), "min_code": int(u.get("min_code") or 0)}
+
+
+def announcements_for(con, premium: bool, t: int) -> list[dict]:
+    """Running announcements this user should see, newest first (at most 3)."""
+    rows = con.execute(
+        "SELECT * FROM announcements WHERE active = 1 AND expires_at > ? AND audience IN ('all', ?)"
+        " ORDER BY id DESC LIMIT 3", (t, "premium" if premium else "free")).fetchall()
+    return [{"id": r["id"], "title": r["title"], "body": r["body"],
+             "button_text": r["button_text"], "button_url": r["button_url"]} for r in rows]
 
 
 def add_bonus(con, user_id: int, days: int, note: str, source: str) -> int:

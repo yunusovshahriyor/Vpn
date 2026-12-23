@@ -97,6 +97,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val newsPrefs = app.getSharedPreferences("announcements", android.content.Context.MODE_PRIVATE)
+    private val _seenNews = MutableStateFlow(newsPrefs.getStringSet("seen", emptySet()).orEmpty())
+
+    /** The oldest announcement not shown yet; each is shown once. Waits while an update dialog is up. */
+    val announcement: StateFlow<tj.sipar.vpn.api.Announcement?> =
+        combine(account, _seenNews, updateOffer) { acc, seen, update ->
+            if (update != null) null
+            else acc?.announcements.orEmpty().lastOrNull { it.id.toString() !in seen }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun markSeen(id: Long) {
+        // Keep only ids the server still sends, so the set does not grow forever.
+        val live = account.value?.announcements.orEmpty().map { it.id.toString() }.toSet()
+        val next = (_seenNews.value + id.toString()).filterTo(mutableSetOf()) { it in live || it == id.toString() }
+        newsPrefs.edit().putStringSet("seen", next).apply()
+        _seenNews.value = next
+    }
+
     fun snoozeUpdate(code: Int) {
         val now = System.currentTimeMillis()
         updatePrefs.edit().putInt("snoozed_code", code).putLong("snoozed_at", now).apply()

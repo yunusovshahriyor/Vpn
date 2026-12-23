@@ -239,6 +239,15 @@ fun SiparApp(vm: MainViewModel) {
         )
     }
 
+    val announcement by vm.announcement.collectAsStateWithLifecycle()
+    announcement?.let { n ->
+        tj.sipar.vpn.ui.update.AnnouncementDialog(
+            news = n,
+            onButton = { vm.markSeen(n.id); openUpdate(context, n.buttonUrl) },
+            onClose = { vm.markSeen(n.id) },
+        )
+    }
+
     val openPremium by vm.openPremium.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(openPremium) {
         if (openPremium) {

@@ -115,6 +115,7 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "referral": referral(con, user, t),
             "plans": db.plans_for_app(db.get_plans(con)),
             "update": db.get_app_update(con),
+            "announcements": db.announcements_for(con, premium, t),
             "currency": "₽",
             "buy_url": config.BUY_URL,
             "support_url": config.SUPPORT_URL,

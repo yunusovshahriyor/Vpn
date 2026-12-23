@@ -494,3 +494,30 @@ def test_app_update_from_admin(env, monkeypatch):
         "code": 15, "name": "0.12.0", "url": "https://t.me/sipar/10", "notes": "Быстрее", "min_code": 12}
     assert a.post("/admin/api/app-update", json={"code": 0}, headers=H).json()["update"] is None
     assert client.get("/v1/account", headers=h).json()["update"] is None
+
+
+def test_announcements_reach_their_audience(env, monkeypatch):
+    client, syncer, agent, path = env
+    free = register(client, "free-phone")
+    paid = register(client, "paid-phone")
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    a.post("/admin/api/users/2/premium", json={"days": 30, "amount": 99}, headers=H)
+    post = lambda **b: a.post("/admin/api/announcements", json=b, headers=H)
+    assert post(title="X", button_text="Купить").status_code == 400            # button needs a link
+    assert post(title="X", button_text="B", button_url="ftp://x").status_code == 400
+    assert post(title="Технические работы", body="С 2 до 3 ночи").status_code == 200
+    sale = post(title="Скидка 50%", audience="free", button_text="Купить", button_url="https://t.me/x").json()["id"]
+    post(title="Спасибо!", audience="premium")
+    f = client.get("/v1/account", headers=free).json()["announcements"]
+    p = client.get("/v1/account", headers=paid).json()["announcements"]
+    assert [x["title"] for x in f] == ["Скидка 50%", "Технические работы"]
+    assert f[0] == {"id": sale, "title": "Скидка 50%", "body": "", "button_text": "Купить", "button_url": "https://t.me/x"}
+    assert [x["title"] for x in p] == ["Спасибо!", "Технические работы"]
+    assert a.post(f"/admin/api/announcements/{sale}/stop", headers=H).status_code == 200
+    assert [x["title"] for x in client.get("/v1/account", headers=free).json()["announcements"]] == ["Технические работы"]
+    listed = a.get("/admin/api/announcements").json()
+    assert [x["running"] for x in listed] == [True, False, True]
+    con = db.connect(path)
+    con.execute("UPDATE announcements SET expires_at = 1")
+    assert client.get("/v1/account", headers=free).json()["announcements"] == []

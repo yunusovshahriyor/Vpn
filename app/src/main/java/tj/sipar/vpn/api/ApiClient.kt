@@ -21,6 +21,9 @@ data class RemoteServer(
     val link: String?,
 )
 
+/** A message from the admin panel; the button is optional (both text and link, or neither). */
+data class Announcement(val id: Long, val title: String, val body: String, val buttonText: String, val buttonUrl: String)
+
 /** The newest app version; versions below [minCode] must update. */
 data class AppUpdate(val code: Int, val name: String, val url: String, val notes: String, val minCode: Int) {
     fun isNewerThan(current: Int) = code > current
@@ -55,6 +58,8 @@ data class Account(
     /** Premium plans set in the admin panel, shortest first; empty = just the buy button. */
     val plans: List<Plan> = emptyList(),
     val currency: String = "₽",
+    /** Messages from the admin panel for this user, newest first. */
+    val announcements: List<Announcement> = emptyList(),
     /** Latest app version announced in the admin panel; null = none. */
     val update: AppUpdate? = null,
     /** Invite a friend; null when the backend has invites off. */
@@ -69,6 +74,10 @@ data class Account(
         .put("buy_url", buyUrl).put("support_url", supportUrl).put("trial", trial)
         .put("email", email).put("google_enabled", googleEnabled)
         .put("currency", currency)
+        .put("announcements", org.json.JSONArray(announcements.map {
+            JSONObject().put("id", it.id).put("title", it.title).put("body", it.body)
+                .put("button_text", it.buttonText).put("button_url", it.buttonUrl)
+        }))
         .put("update", update?.let {
             JSONObject().put("code", it.code).put("name", it.name).put("url", it.url)
                 .put("notes", it.notes).put("min_code", it.minCode)
@@ -106,6 +115,12 @@ data class Account(
                     }.filter { it.days > 0 }
                 }.orEmpty(),
                 currency = o.optString("currency", "₽").ifBlank { "₽" },
+                announcements = o.optJSONArray("announcements")?.let { arr ->
+                    (0 until arr.length()).map { i ->
+                        val a = arr.getJSONObject(i)
+                        Announcement(a.optLong("id"), a.optString("title"), a.optString("body"), a.optString("button_text"), a.optString("button_url"))
+                    }.filter { it.id > 0 && it.title.isNotBlank() }
+                }.orEmpty(),
                 update = o.optJSONObject("update")?.let {
                     AppUpdate(it.optInt("code"), it.optString("name"), it.optString("url"), it.optString("notes"), it.optInt("min_code"))
                 }?.takeIf { it.code > 0 && it.url.isNotBlank() },

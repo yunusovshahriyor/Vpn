@@ -39,7 +39,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: v
 .stat span { color: var(--dim); font-size: 13px; }
 .stat.accent b { color: var(--mint); }
 .row { display: flex; align-items: center; gap: 12px; }
-.row > .grow { flex: 1; min-width: 0; }
+.row > .grow, .list .card > .grow { flex: 1; min-width: 0; }
 .list .card { display: flex; align-items: center; gap: 12px; }
 .muted { color: var(--dim); font-size: 13px; }
 .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
@@ -164,7 +164,7 @@ async function copy(text) {
 }
 
 // ---------- layout ----------
-const TABS = [['#/', '📊', 'Асосӣ'], ['#/users', '👥', 'Корбарон'], ['#/codes', '🎟', 'Кодҳо'], ['#/servers', '🖧', 'Серверҳо']];
+const TABS = [['#/', '📊', 'Асосӣ'], ['#/users', '👥', 'Корбарон'], ['#/news', '📣', 'Эълонҳо'], ['#/codes', '🎟', 'Кодҳо'], ['#/servers', '🖧', 'Серверҳо']];
 
 function layout(active, ...content) {
   app.replaceChildren(
@@ -278,7 +278,7 @@ async function pageHome() {
 
 function paymentRow(p) {
   const what = p.days > 0 ? `+${p.days} рӯз` : `${p.days} рӯз`;
-  const src = { admin: 'панел', code: 'код', cli: 'терминал' }[p.source] || p.source;
+  const src = { admin: 'панел', code: 'код', cli: 'терминал', referral: 'даъват' }[p.source] || p.source;
   return h('a', { class: 'card', href: '#/user/' + p.user_id },
     h('div', { class: 'grow' },
       h('div', {}, h('b', {}, '#' + p.user_id), ' · ', what, p.amount ? ' · ' + money(p.amount) : ''),
@@ -386,6 +386,47 @@ async function pageUser(id) {
   );
 }
 
+const AUDIENCE = { all: 'Ҳама', free: 'Танҳо ройгон', premium: 'Танҳо Премиум' };
+
+async function pageNews() {
+  const list = await api('/announcements');
+  const title = h('input', { placeholder: 'Сарлавҳа, масалан «Скидка 50% на год»', maxlength: '120' });
+  const body = h('textarea', { rows: '4', placeholder: 'Матн (ба забони корбарон)' });
+  const btnText = h('input', { placeholder: 'масалан «Купить»', maxlength: '40' });
+  const btnUrl = h('input', { type: 'url', placeholder: 'https://t.me/…' });
+  const audience = h('select', {}, Object.entries(AUDIENCE).map(([k, v]) => h('option', { value: k }, v)));
+  const days = h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '365', value: '7' });
+  const field = (label, el) => h('div', {}, h('label', {}, label), el);
+  const row = a => h('div', { class: 'card' }, h('div', { class: 'grow' },
+    h('div', { class: 'row' },
+      h('b', { class: 'grow' }, a.title),
+      h('span', { class: 'badge' + (a.running ? ' premium' : '') }, a.running ? 'Фаъол' : 'Хомӯш')),
+    a.body ? h('div', { class: 'muted' }, a.body) : '',
+    h('div', { class: 'muted' }, AUDIENCE[a.audience] + ' · то ' + fmtDate(a.expires_at) + (a.button_text ? ' · тугма: ' + a.button_text : '')),
+    a.running ? h('div', { class: 'btns2' }, h('span'), h('button', { class: 'ghost', onclick: async () => {
+      if (!confirm('Ин эълонро хомӯш кунем?')) return;
+      try { await api(`/announcements/${a.id}/stop`, {}); toast('Хомӯш шуд'); pageNews(); } catch (e) { fail(e); }
+    } }, 'Хомӯш кардан')) : ''));
+  layout('#/news',
+    h('h1', {}, 'Эълонҳо'),
+    h('div', { class: 'card' },
+      h('div', { class: 'muted' }, 'Корбар эълонро як бор, ҳангоми кушодани барнома мебинад.'),
+      field('Сарлавҳа', title), field('Матн', body),
+      h('div', { class: 'grid' }, field('Матни тугма (ихтиёрӣ)', btnText), field('Пайванди тугма', btnUrl)),
+      h('div', { class: 'grid' }, field('Ба кӣ', audience), field('Чанд рӯз', days)),
+      h('div', { class: 'btns2' }, h('span'), h('button', { class: 'primary', onclick: async () => {
+        if (!title.value.trim()) { toast('Сарлавҳаро нависед'); return; }
+        if (!confirm(`Эълонро ба «${AUDIENCE[audience.value]}» фиристем?`)) return;
+        try {
+          await api('/announcements', { title: title.value, body: body.value, button_text: btnText.value, button_url: btnUrl.value,
+                                       audience: audience.value, days: parseInt(days.value || '7', 10) });
+          toast('Фиристода шуд'); pageNews();
+        } catch (e) { fail(e); }
+      } }, 'Фиристодан'))),
+    h('h2', {}, 'Пештара'),
+    list.length ? h('div', { class: 'list' }, list.map(row)) : h('div', { class: 'empty' }, 'Ҳанӯз эълон нест'));
+}
+
 async function pageCodes() {
   const days = h('input', { type: 'number', inputmode: 'numeric', value: '30', min: '1' });
   const count = h('input', { type: 'number', inputmode: 'numeric', value: '5', min: '1', max: '200' });
@@ -451,6 +492,7 @@ async function route() {
     if (hash.startsWith('#/user/')) await pageUser(parseInt(hash.slice(7), 10));
     else if (hash === '#/users') await pageUsers();
     else if (hash === '#/codes') await pageCodes();
+    else if (hash === '#/news') await pageNews();
     else if (hash === '#/servers') await pageServers();
     else await pageHome();
     window.scrollTo(0, 0);

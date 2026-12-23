@@ -169,4 +169,6 @@
     <string name="update_required_text">This version is no longer supported and may stop connecting. Install the new one: it takes a minute.</string>
     <string name="update_now">Update</string>
     <string name="update_available">New: %1$s</string>
+    <string name="ok">OK</string>
+    <string name="close">Close</string>
 </resources>
