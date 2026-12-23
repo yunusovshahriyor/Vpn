@@ -138,4 +138,18 @@
         <item quantity="one">Code accepted! You and your friend got %d day of Premium.</item>
         <item quantity="other">Code accepted! You and your friend got %d days of Premium.</item>
     </plurals>
+    <string name="per_month">%1$s / month</string>
+    <string name="plan_best">Best value</string>
+    <string name="buy_for">Buy for %1$s</string>
+    <string name="extend_for">Extend for %1$s</string>
+    <string name="buy_message">I want Premium: %1$s for %2$s. My ID: #%3$d</string>
+    <string name="buy_message_copied">Message copied — paste it into the chat</string>
+    <plurals name="plan_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="plan_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
 </resources>

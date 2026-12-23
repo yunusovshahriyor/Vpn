@@ -138,4 +138,18 @@
         <item quantity="one">Код қабул шуд! Шумо ва дӯстатон %d рӯз Премиум гирифтед.</item>
         <item quantity="other">Код қабул шуд! Шумо ва дӯстатон %d рӯз Премиум гирифтед.</item>
     </plurals>
+    <string name="per_month">%1$s дар як моҳ</string>
+    <string name="plan_best">Сарфакор</string>
+    <string name="buy_for">Харидан ба %1$s</string>
+    <string name="extend_for">Дароз кардан ба %1$s</string>
+    <string name="buy_message">Премиум мехоҳам: %1$s ба %2$s. ID-и ман: #%3$d</string>
+    <string name="buy_message_copied">Паём нусха гирифта шуд — онро дар чат гузоред</string>
+    <plurals name="plan_months">
+        <item quantity="one">%d моҳ</item>
+        <item quantity="other">%d моҳ</item>
+    </plurals>
+    <plurals name="plan_years">
+        <item quantity="one">%d сол</item>
+        <item quantity="other">%d сол</item>
+    </plurals>
 </resources>

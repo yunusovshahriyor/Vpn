@@ -144,4 +144,22 @@
         <item quantity="many">Код принят! Вы и ваш друг получили %d дней Премиум.</item>
         <item quantity="other">Код принят! Вы и ваш друг получили %d дня Премиум.</item>
     </plurals>
+    <string name="per_month">%1$s в месяц</string>
+    <string name="plan_best">Выгодно</string>
+    <string name="buy_for">Купить за %1$s</string>
+    <string name="extend_for">Продлить за %1$s</string>
+    <string name="buy_message">Хочу Премиум: %1$s за %2$s. Мой ID: #%3$d</string>
+    <string name="buy_message_copied">Сообщение скопировано — вставьте его в чат</string>
+    <plurals name="plan_months">
+        <item quantity="one">%d месяц</item>
+        <item quantity="few">%d месяца</item>
+        <item quantity="many">%d месяцев</item>
+        <item quantity="other">%d месяца</item>
+    </plurals>
+    <plurals name="plan_years">
+        <item quantity="one">%d год</item>
+        <item quantity="few">%d года</item>
+        <item quantity="many">%d лет</item>
+        <item quantity="other">%d года</item>
+    </plurals>
 </resources>

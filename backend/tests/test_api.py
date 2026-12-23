@@ -453,3 +453,25 @@ def test_referral_off(env, monkeypatch):
     h = register(client)
     assert client.get("/v1/account", headers=h).json()["referral"] is None
     assert client.post("/v1/redeem", json={"code": "ABCDEF"}, headers=h).status_code == 404
+
+
+def test_plans_from_admin_reach_the_app(env, monkeypatch):
+    client, syncer, agent, path = env
+    h = register(client)
+    assert client.get("/v1/account", headers=h).json()["plans"] == []
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    r = a.post("/admin/api/plans", json={"plans": [{"days": 365, "price": 1490}, {"days": 30, "price": 199},
+                                                     {"days": 90, "price": 499}]}, headers=H)
+    assert r.status_code == 200 and [p["days"] for p in r.json()["plans"]] == [30, 90, 365]
+    acc = client.get("/v1/account", headers=h).json()
+    assert acc["currency"] == "₽"
+    m, q, y = acc["plans"]
+    assert (m["discount"], m["per_month"], m["best"]) == (0, 199, False)
+    assert (q["discount"], q["per_month"], q["best"]) == (16, 166, False)
+    assert (y["discount"], y["per_month"], y["best"]) == (38, 122, True)
+    assert a.get("/admin/api/users/1").json()["plans"][0] == {"days": 30, "price": 199}
+    bad = a.post("/admin/api/plans", json={"plans": [{"days": 30, "price": 1}, {"days": 30, "price": 2}]}, headers=H)
+    assert bad.status_code == 400
+    assert a.post("/admin/api/plans", json={"plans": []}, headers=H).status_code == 200
+    assert client.get("/v1/account", headers=h).json()["plans"] == []

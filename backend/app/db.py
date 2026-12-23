@@ -160,6 +160,33 @@ def grant_premium(con, user_id: int, days: int, amount: int = 0, note: str = "",
     return until
 
 
+def get_plans(con) -> list[dict]:
+    """Premium plans set in the admin panel: [{"days", "price"}], shortest first. Empty = none."""
+    import json
+    try:
+        raw = json.loads(get_setting(con, "plans", "[]"))
+        plans = [{"days": int(p["days"]), "price": int(p["price"])} for p in raw]
+    except (ValueError, KeyError, TypeError):
+        return []
+    return sorted((p for p in plans if p["days"] > 0 and p["price"] >= 0), key=lambda p: p["days"])
+
+
+def plans_for_app(plans: list[dict]) -> list[dict]:
+    """Adds the price per 30 days and the saving against the shortest plan; marks the best deal."""
+    if not plans:
+        return []
+    base = plans[0]["price"] / plans[0]["days"]
+    out = []
+    for p in plans:
+        per_day = p["price"] / p["days"]
+        discount = round(100 * (1 - per_day / base)) if base > 0 else 0
+        out.append({**p, "per_month": round(per_day * 30), "discount": max(0, discount), "best": False})
+    top = max(out, key=lambda p: p["discount"])
+    if top["discount"] > 0:
+        top["best"] = True
+    return out
+
+
 def add_bonus(con, user_id: int, days: int, note: str, source: str) -> int:
     """Free Premium days (invites). A user still on the welcome trial stays "trial" (the trial
     just gets longer), so the admin panel does not count them as a paying Premium user."""

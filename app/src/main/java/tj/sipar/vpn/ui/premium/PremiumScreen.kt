@@ -131,8 +131,41 @@ fun PremiumScreen(
         Spacer(Modifier.height(20.dp))
         val buyUrl = account?.buyUrl.orEmpty()
         if (buyUrl.isNotBlank()) {
-            Button(onClick = { onBuy(buyUrl) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.medium) {
-                Text(stringResource(if (premium && !trial) R.string.extend_premium else R.string.buy_premium), style = MaterialTheme.typography.titleMedium)
+            val plans = account?.plans.orEmpty()
+            var chosenDays by rememberSaveable(plans) {
+                mutableStateOf((plans.firstOrNull { it.best } ?: plans.firstOrNull())?.days ?: 0)
+            }
+            val chosen = plans.firstOrNull { it.days == chosenDays }
+            val currency = account?.currency ?: "₽"
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            if (plans.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    plans.forEach { p -> PlanCard(p, currency, selected = p.days == chosenDays) { chosenDays = p.days } }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            val extend = premium && !trial
+            Button(
+                onClick = {
+                    // Payment is by hand for now: the user pastes this into the chat, and the admin
+                    // sees which plan and which account (#ID) to grant.
+                    if (chosen != null && account != null) {
+                        val msg = res.getString(
+                            R.string.buy_message, planName(res, chosen.days), money(chosen.price, currency), account.userId,
+                        )
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(msg))
+                        android.widget.Toast.makeText(context, res.getString(R.string.buy_message_copied), android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    onBuy(buyUrl)
+                },
+                modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.medium,
+            ) {
+                Text(
+                    if (chosen != null) stringResource(if (extend) R.string.extend_for else R.string.buy_for, money(chosen.price, currency))
+                    else stringResource(if (extend) R.string.extend_premium else R.string.buy_premium),
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -316,6 +349,61 @@ private fun InviteCard(ref: tj.sipar.vpn.api.Referral) {
                 Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.invite_share))
+            }
+        }
+    }
+}
+
+/** "1 month", "3 months", "1 year"; other lengths in days. */
+private fun planName(res: android.content.res.Resources, days: Int): String = when {
+    days % 365 == 0 -> res.getQuantityString(R.plurals.plan_years, days / 365, days / 365)
+    days % 30 == 0 -> res.getQuantityString(R.plurals.plan_months, days / 30, days / 30)
+    else -> res.getQuantityString(R.plurals.days_n, days, days)
+}
+
+/** 1490 → "1 490 ₽" (grouping as in the app's language). */
+private fun money(amount: Long, currency: String): String =
+    java.text.NumberFormat.getIntegerInstance().format(amount) + "\u00A0" + currency
+
+@Composable
+private fun PlanCard(plan: tj.sipar.vpn.api.Plan, currency: String, selected: Boolean, onClick: () -> Unit) {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    val accent = MaterialTheme.colorScheme.primary
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) accent.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) accent else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.RadioButton(selected = selected, onClick = null)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(planName(res, plan.days), style = MaterialTheme.typography.titleMedium)
+                    if (plan.best) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.plan_best),
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(Amber).padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+                if (plan.days >= 60) {
+                    Text(
+                        stringResource(R.string.per_month, money(plan.perMonth, currency)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(money(plan.price, currency), style = MaterialTheme.typography.titleMedium)
+                if (plan.discount > 0) {
+                    Text("−${plan.discount}%", style = MaterialTheme.typography.labelMedium, color = LocalStatusColors.current.protected)
+                }
             }
         }
     }

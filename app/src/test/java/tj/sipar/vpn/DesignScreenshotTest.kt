@@ -208,4 +208,23 @@ class DesignScreenshotTest {
             )
         }
     }
+
+    @Test fun premium_plans_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru", screenHeight = 3400))
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru"))
+        try { snap {
+            PremiumScreen(
+                freeAccount.copy(
+                    plans = listOf(
+                        tj.sipar.vpn.api.Plan(30, 199, 199, 0, false),
+                        tj.sipar.vpn.api.Plan(90, 499, 166, 16, false),
+                        tj.sipar.vpn.api.Plan(365, 1490, 122, 38, true),
+                    ),
+                    referral = tj.sipar.vpn.api.Referral("K7Q3MX", invited = 2, days = 3, canEnter = true, shareUrl = ""),
+                ),
+                {}, { RedeemResult.Success },
+            )
+        } } finally { java.util.Locale.setDefault(before) }
+    }
 }

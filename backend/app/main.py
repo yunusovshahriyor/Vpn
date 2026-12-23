@@ -113,6 +113,8 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "google_enabled": bool(google_auth.client_ids()),
             "servers": servers,
             "referral": referral(con, user, t),
+            "plans": db.plans_for_app(db.get_plans(con)),
+            "currency": "₽",
             "buy_url": config.BUY_URL,
             "support_url": config.SUPPORT_URL,
         }

@@ -21,6 +21,9 @@ data class RemoteServer(
     val link: String?,
 )
 
+/** A Premium plan: [discount] in % against the shortest plan, [best] = the biggest saving. */
+data class Plan(val days: Int, val price: Long, val perMonth: Long, val discount: Int, val best: Boolean)
+
 /** This user's invite code; [canEnter]: they may still enter a friend's code themselves. */
 data class Referral(
     val code: String,
@@ -43,6 +46,9 @@ data class Account(
     val email: String = "",
     /** The backend accepts Google sign-in. */
     val googleEnabled: Boolean = false,
+    /** Premium plans set in the admin panel, shortest first; empty = just the buy button. */
+    val plans: List<Plan> = emptyList(),
+    val currency: String = "₽",
     /** Invite a friend; null when the backend has invites off. */
     val referral: Referral? = null,
     /** Only on a /v1/redeem answer: a friend's code was accepted, worth this many days. Not stored. */
@@ -54,6 +60,11 @@ data class Account(
         .put("user_id", userId).put("plan", plan).put("premium_until", premiumUntil)
         .put("buy_url", buyUrl).put("support_url", supportUrl).put("trial", trial)
         .put("email", email).put("google_enabled", googleEnabled)
+        .put("currency", currency)
+        .put("plans", org.json.JSONArray(plans.map {
+            JSONObject().put("days", it.days).put("price", it.price).put("per_month", it.perMonth)
+                .put("discount", it.discount).put("best", it.best)
+        }))
         .put("referral", referral?.let {
             JSONObject().put("code", it.code).put("invited", it.invited).put("days", it.days)
                 .put("can_enter", it.canEnter).put("share_url", it.shareUrl)
@@ -76,6 +87,13 @@ data class Account(
                 trial = o.optBoolean("trial"),
                 email = o.optString("email"),
                 googleEnabled = o.optBoolean("google_enabled"),
+                plans = o.optJSONArray("plans")?.let { arr ->
+                    (0 until arr.length()).map { i ->
+                        val p = arr.getJSONObject(i)
+                        Plan(p.optInt("days"), p.optLong("price"), p.optLong("per_month"), p.optInt("discount"), p.optBoolean("best"))
+                    }.filter { it.days > 0 }
+                }.orEmpty(),
+                currency = o.optString("currency", "₽").ifBlank { "₽" },
                 referral = o.optJSONObject("referral")?.let {
                     Referral(
                         code = it.optString("code"), invited = it.optInt("invited"), days = it.optInt("days"),

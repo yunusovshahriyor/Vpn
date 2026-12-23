@@ -200,8 +200,27 @@ function showLogin() {
 }
 
 // ---------- pages ----------
+// Up to 4 plans; the app shows them on its Premium screen with the saving worked out.
+function plansCard(plans) {
+  const hints = [[30, 199], [90, 499], [365, 1490], [180, '']];
+  const rows = [0, 1, 2, 3].map(i => {
+    const p = plans[i] || {};
+    const days = h('input', { type: 'number', inputmode: 'numeric', min: '1', placeholder: hints[i][0] + ' рӯз', value: p.days || '' });
+    const price = h('input', { type: 'number', inputmode: 'numeric', min: '0', placeholder: hints[i][1] ? hints[i][1] + ' ₽' : '₽', value: p.price ?? '' });
+    return { days, price, el: h('div', { class: 'grid' }, h('div', {}, h('label', {}, 'Рӯзҳо'), days), h('div', {}, h('label', {}, 'Нарх, ₽'), price)) };
+  });
+  return h('div', { class: 'card' },
+    h('div', { class: 'muted' }, 'Дар барнома ҳамин нархҳо нишон дода мешаванд. Тахфиф аз рӯи нархи кӯтоҳтарин ҳисоб мешавад. Сатри холӣ = нест.'),
+    ...rows.map(r => r.el),
+    h('div', { class: 'btns2' }, h('span'), h('button', { class: 'primary', onclick: async () => {
+      const list = rows.filter(r => r.days.value && r.price.value !== '')
+        .map(r => ({ days: parseInt(r.days.value, 10), price: parseInt(r.price.value, 10) }));
+      try { await api('/plans', { plans: list }); toast('Нархҳо сабт шуданд'); } catch (e) { fail(e); }
+    } }, 'Сабт кардан')));
+}
+
 async function pageHome() {
-  const [s, pays] = await Promise.all([api('/stats'), api('/payments?limit=30')]);
+  const [s, pays, pl] = await Promise.all([api('/stats'), api('/payments?limit=30'), api('/plans')]);
   const stat = (v, label, accent) => h('div', { class: 'stat' + (accent ? ' accent' : '') }, h('b', {}, v), h('span', {}, label));
   layout('#/',
     h('div', { class: 'row' },
@@ -218,6 +237,8 @@ async function pageHome() {
       stat(s.active_30d, 'Фаъол дар 30 рӯз'),
       stat(money(s.revenue_total), 'Даромади умумӣ'),
     ),
+    h('h2', {}, 'Нархҳои Премиум'),
+    plansCard(pl.plans),
     h('h2', {}, 'Охирин амалҳо'),
     pays.length ? h('div', { class: 'list' }, pays.map(paymentRow))
       : h('div', { class: 'empty' }, 'Ҳанӯз пардохт нест'),
@@ -280,10 +301,11 @@ async function pageUser(id) {
   const custom = h('input', { type: 'number', inputmode: 'numeric', min: '1', placeholder: 'рӯз' });
   const userNote = h('input', { value: u.note, placeholder: 'номи Telegram, телефон…' });
 
-  async function grant(days) {
+  async function grant(days, price) {
     days = parseInt(days, 10);
     if (!days || days < 1) { toast('Шумораи рӯзҳоро нависед'); return; }
-    const sum = parseInt(amount.value || '0', 10) || 0;
+    // A plan button brings its price unless an amount was typed.
+    const sum = parseInt(amount.value || '0', 10) || price || 0;
     if (!confirm(`Ба #${u.id} ${days} рӯз премиум диҳем?` + (sum ? `\nМаблағ: ${money(sum)}` : ''))) return;
     try {
       await api(`/users/${u.id}/premium`, { days, amount: sum, note: note.value });
@@ -311,10 +333,8 @@ async function pageUser(id) {
       h('div', { class: 'grid' },
         h('div', {}, h('label', {}, 'Маблағ, ₽'), amount),
         h('div', {}, h('label', {}, 'Эзоҳ'), note)),
-      h('div', { class: 'btns' },
-        h('button', { class: 'primary', onclick: () => grant(30) }, '+30 рӯз'),
-        h('button', { class: 'primary', onclick: () => grant(90) }, '+90 рӯз'),
-        h('button', { class: 'primary', onclick: () => grant(365) }, '+365 рӯз')),
+      h('div', { class: 'btns' }, (u.plans && u.plans.length ? u.plans : [{ days: 30 }, { days: 90 }, { days: 365 }]).map(p =>
+        h('button', { class: 'primary', onclick: () => grant(p.days, p.price) }, `+${p.days} рӯз` + (p.price ? ` · ${money(p.price)}` : '')))),
       h('div', { class: 'btns2' }, custom, h('button', { class: 'violet', onclick: () => grant(custom.value) }, 'Додан')),
     ),
     h('h2', {}, 'Эзоҳ дар бораи корбар'),

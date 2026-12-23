@@ -187,6 +187,26 @@ def install(app: FastAPI, get_db, syncer) -> None:
             "codes_unused": q("SELECT COUNT(*) FROM codes WHERE redeemed_by IS NULL"),
         }
 
+    class PlanIn(BaseModel):
+        days: int = Field(ge=1, le=3650)
+        price: int = Field(ge=0, le=1_000_000)
+
+    class PlansIn(BaseModel):
+        plans: list[PlanIn] = Field(max_length=4)
+
+    @app.get("/admin/api/plans")
+    def get_plans(_=Depends(admin), con=Depends(get_db)):
+        return {"plans": db.get_plans(con)}
+
+    @app.post("/admin/api/plans")
+    def set_plans(body: PlansIn, _=Depends(admin), con=Depends(get_db)):
+        days = [p.days for p in body.plans]
+        if len(set(days)) != len(days):
+            raise HTTPException(400, "Ду нарх бо як шумораи рӯз")
+        import json
+        db.set_setting(con, "plans", json.dumps([p.model_dump() for p in body.plans]))
+        return {"plans": db.get_plans(con)}
+
     @app.get("/admin/api/payments")
     def payments(limit: int = 50, _=Depends(admin), con=Depends(get_db)):
         rows = con.execute("SELECT * FROM payments ORDER BY id DESC LIMIT ?", (max(1, min(limit, 500)),)).fetchall()
@@ -223,7 +243,7 @@ def install(app: FastAPI, get_db, syncer) -> None:
         u = load_user(con, user_id)
         pays = con.execute("SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT 100", (user_id,)).fetchall()
         invited = con.execute("SELECT COUNT(*) FROM users WHERE referred_by = ?", (user_id,)).fetchone()[0]
-        return {**_user(u, db.now()), "invited": invited, "payments": [dict(p) for p in pays]}
+        return {**_user(u, db.now()), "invited": invited, "plans": db.get_plans(con), "payments": [dict(p) for p in pays]}
 
     @app.get("/admin/api/users/{user_id}")
     def user(user_id: int, _=Depends(admin), con=Depends(get_db)):
