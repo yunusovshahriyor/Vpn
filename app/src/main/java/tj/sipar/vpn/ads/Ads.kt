@@ -4,7 +4,27 @@ import android.content.Context
 import android.util.Log
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import tj.sipar.vpn.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -96,22 +116,27 @@ object Ads {
 
     val bannerEnabled: Boolean get() = BuildConfig.YANDEX_BANNER.isNotBlank()
 
-    /** Inline banner as wide as its slot, at most [maxHeightDp] tall. Takes no room until an ad loads. */
+    /**
+     * Inline banner as wide as its slot, at most [maxHeightDp] tall. Takes no room until an ad
+     * loads; then [onClose] (if given) gets an X above it.
+     */
     @Composable
-    fun Banner(maxHeightDp: Int, modifier: Modifier = Modifier) {
+    fun Banner(maxHeightDp: Int, modifier: Modifier = Modifier, onClose: (() -> Unit)? = null) {
         if (!bannerEnabled) return
         val context = LocalContext.current
-        BoxWithConstraints(modifier.fillMaxWidth()) {
+        var loaded by remember { mutableStateOf(false) }
+        BannerFrame(showClose = loaded, onClose = onClose, modifier = modifier) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
             val widthDp = maxWidth.value.toInt()
             val view = remember(widthDp) {
                 BannerAdView(context).apply {
                     setAdSize(BannerAdSize.inline(context, widthDp, maxHeightDp))
                     visibility = View.GONE
                     setBannerAdEventListener(object : BannerAdEventListener {
-                        override fun onAdLoaded() { visibility = View.VISIBLE }
+                        override fun onAdLoaded() { visibility = View.VISIBLE; loaded = true }
                         override fun onAdFailedToLoad(error: AdRequestError) {
                             Log.w(TAG, "banner: ${error.code} ${error.description}")
-                            visibility = View.GONE
+                            visibility = View.GONE; loaded = false
                         }
                         override fun onAdClicked() {}
                         override fun onImpression(impressionData: ImpressionData?) {}
@@ -124,6 +149,36 @@ object Ads {
             }
             DisposableEffect(view) { onDispose { view.destroy() } }
             AndroidView(factory = { view }, modifier = Modifier.fillMaxWidth())
+        }
+        }
+    }
+
+    /**
+     * The X sits above the ad, never on it: ad networks forbid covering an ad with the
+     * app's own controls (it causes accidental clicks).
+     */
+    @Composable
+    fun BannerFrame(
+        showClose: Boolean,
+        onClose: (() -> Unit)?,
+        modifier: Modifier = Modifier,
+        content: @Composable () -> Unit,
+    ) {
+        Column(modifier.fillMaxWidth()) {
+            if (showClose && onClose != null) {
+                Box(
+                    Modifier.align(Alignment.End).padding(bottom = 4.dp).size(28.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clickable(onClickLabel = stringResource(R.string.remove_ads), role = Role.Button, onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Close, stringResource(R.string.remove_ads),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            content()
         }
     }
 }

@@ -95,4 +95,5 @@
     <string name="google_account">Аккаунти Google</string>
     <string name="google_signed_in">Шумо ҳамчун %1$s ворид шудед</string>
     <string name="google_not_signed">Ворид нашудаед</string>
+    <string name="remove_ads">Нест кардани реклама</string>
 </resources>

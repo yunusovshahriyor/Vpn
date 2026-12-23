@@ -142,7 +142,7 @@ fun SiparApp(vm: MainViewModel) {
                     showLocation = !vm.managedMode,
                     // Free users only; a new user (no account yet) and the trial count as Premium.
                     banner = if (vm.managedMode && account?.isPremium == false && tj.sipar.vpn.ads.Ads.bannerEnabled) {
-                        { tj.sipar.vpn.ads.Ads.Banner(maxHeightDp = 100) }
+                        { tj.sipar.vpn.ads.Ads.Banner(maxHeightDp = 100, onClose = { go(Tab.PREMIUM.route) }) }
                     } else null,
                     noServerHint = when {
                         !vm.managedMode -> null

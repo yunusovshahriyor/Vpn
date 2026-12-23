@@ -162,12 +162,13 @@ class DesignScreenshotTest {
     @Test fun home_banner_slot() = snap {
         HomeScreen(
             VpnState.Disconnected, Traffic(), managed[0], true, {}, {}, {}, showLocation = false,
-            banner = {
+            banner = { tj.sipar.vpn.ads.Ads.BannerFrame(showClose = true, onClose = {}) {
                 androidx.compose.foundation.layout.Box(
                     androidx.compose.ui.Modifier.fillMaxWidth().height(100.dp)
                         .background(androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) { androidx.compose.material3.Text("Баннер Yandex · 100 dp", color = androidx.compose.ui.graphics.Color.Gray) }
+            }
             },
         )
     }
