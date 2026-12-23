@@ -1,5 +1,10 @@
 package tj.sipar.vpn
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
+
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -151,5 +156,19 @@ class DesignScreenshotTest {
 
     @Test fun settings_google() = snap {
         SettingsScreen(AppSettings(), "0.9.0", "", {}, {}, {}, {}, language = "", onLanguage = {}, googleEmail = "user@gmail.com")
+    }
+
+    /** Where the banner sits and how big it is: a stand-in box, not a real Yandex ad. */
+    @Test fun home_banner_slot() = snap {
+        HomeScreen(
+            VpnState.Disconnected, Traffic(), managed[0], true, {}, {}, {}, showLocation = false,
+            banner = {
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.fillMaxWidth().height(100.dp)
+                        .background(androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { androidx.compose.material3.Text("Баннер Yandex · 100 dp", color = androidx.compose.ui.graphics.Color.Gray) }
+            },
+        )
     }
 }
