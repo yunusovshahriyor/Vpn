@@ -98,7 +98,6 @@
     <string name="remove_ads">Убрать рекламу</string>
     <string name="benefit_no_limit">Без ограничения в 1 час</string>
     <string name="benefit_quick_tile">Вкл/выкл из панели быстрых настроек</string>
-    <string name="free_until">Бесплатно: отключится в %1$s</string>
     <string name="free_hour_over">Бесплатный час закончился. Нажмите кнопку, чтобы подключиться снова.</string>
     <string name="notif_limit_channel">Бесплатный тариф</string>
     <string name="notif_limit_title">VPN отключён через 1 час</string>
@@ -106,4 +105,5 @@
     <string name="tile_promo_title">Быстрое включение — функция Премиум</string>
     <string name="tile_promo_text">С Премиум VPN включается и выключается прямо из панели быстрых настроек, не открывая приложение. А ещё в Премиум нет рекламы и ограничения в 1 час.</string>
     <string name="later">Позже</string>
+    <string name="free_left">Бесплатно · отключится через %1$s</string>
 </resources>

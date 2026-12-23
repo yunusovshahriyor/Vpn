@@ -98,7 +98,6 @@
     <string name="remove_ads">Нест кардани реклама</string>
     <string name="benefit_no_limit">Бе маҳдудияти 1 соат</string>
     <string name="benefit_quick_tile">Фаъол/хомӯш аз панели болои экран</string>
-    <string name="free_until">Ройгон: соати %1$s хомӯш мешавад</string>
     <string name="free_hour_over">Як соати ройгон тамом шуд. Барои дубора пайваст шудан тугмаро пахш кунед.</string>
     <string name="notif_limit_channel">Нақшаи ройгон</string>
     <string name="notif_limit_title">VPN пас аз 1 соат хомӯш шуд</string>
@@ -106,4 +105,5 @@
     <string name="tile_promo_title">Тугмаи зуд — имконияти Премиум</string>
     <string name="tile_promo_text">Бо Премиум VPN-ро мустақиман аз панели болои экран, бе кушодани барнома, фаъол ва хомӯш мекунед. Инчунин дар Премиум реклама ва маҳдудияти 1 соат нест.</string>
     <string name="later">Баъдтар</string>
+    <string name="free_left">Ройгон · баъди %1$s хомӯш мешавад</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -155,6 +156,10 @@ fun HomeScreen(
             }
             if (state is VpnState.Connected) {
                 ConnectionTimer(state.sinceMillis)
+                if (freeEndsAt != null) {
+                    Spacer(Modifier.height(8.dp))
+                    FreeCountdown(freeEndsAt)
+                }
             } else {
                 Text(
                     sub ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -176,13 +181,7 @@ fun HomeScreen(
                 contentDescription = stringResource(if (power == PowerState.OFF) R.string.action_connect else R.string.action_disconnect),
             )
 
-            if (state is VpnState.Connected && freeEndsAt != null) {
-                Text(
-                    stringResource(R.string.free_until, android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(freeEndsAt))),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else if (state is VpnState.Connected && showLocation) {
+            if (state is VpnState.Connected && showLocation) {
                 Text(
                     stringResource(R.string.connected_via, state.serverName),
                     style = MaterialTheme.typography.labelMedium,
@@ -226,6 +225,26 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** Free plan: time left until the connection is cut, ticking every second. */
+@Composable
+private fun FreeCountdown(endsAt: Long) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(endsAt) {
+        while (true) { now = System.currentTimeMillis(); delay(1000) }
+    }
+    val left = ((endsAt - now) / 1000).coerceAtLeast(0)
+    val text = String.format(java.util.Locale.US, "%02d:%02d", left / 60, left % 60)
+    val c = LocalStatusColors.current.connecting
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Timer, null, tint = c, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.free_left, text), color = c, style = MaterialTheme.typography.labelLarge)
     }
 }
 

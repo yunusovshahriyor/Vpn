@@ -98,7 +98,6 @@
     <string name="remove_ads">Remove ads</string>
     <string name="benefit_no_limit">No 1-hour limit</string>
     <string name="benefit_quick_tile">On/off from the quick settings panel</string>
-    <string name="free_until">Free plan: turns off at %1$s</string>
     <string name="free_hour_over">The free hour is over. Tap the button to connect again.</string>
     <string name="notif_limit_channel">Free plan</string>
     <string name="notif_limit_title">VPN turned off after 1 hour</string>
@@ -106,4 +105,5 @@
     <string name="tile_promo_title">Quick toggle is a Premium feature</string>
     <string name="tile_promo_text">With Premium you turn the VPN on and off right from the quick settings panel, without opening the app. Premium also has no ads and no 1-hour limit.</string>
     <string name="later">Later</string>
+    <string name="free_left">Free plan · turns off in %1$s</string>
 </resources>
