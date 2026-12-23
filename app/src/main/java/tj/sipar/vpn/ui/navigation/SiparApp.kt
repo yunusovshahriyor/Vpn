@@ -25,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +45,8 @@ import tj.sipar.vpn.data.FASTEST_ID
 import tj.sipar.vpn.ui.home.HomeScreen
 import tj.sipar.vpn.ui.servers.ServersScreen
 import tj.sipar.vpn.ui.settings.SettingsScreen
+
+private const val APPS_ROUTE = "apps"
 
 private enum class Tab(val route: String, val icon: ImageVector, val label: Int) {
     HOME("home", Icons.Rounded.Shield, R.string.tab_home),
@@ -196,6 +201,21 @@ fun SiparApp(vm: MainViewModel) {
                     onGoogleSignIn = if (googleShown) googleSignIn else null,
                 )
             }
+            composable(APPS_ROUTE) {
+                var apps by remember { mutableStateOf<List<tj.sipar.vpn.ui.apps.AppEntry>?>(null) }
+                LaunchedEffect(Unit) {
+                    apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tj.sipar.vpn.ui.apps.loadApps(context) }
+                }
+                tj.sipar.vpn.ui.apps.AppsScreen(
+                    mode = settings.splitMode, selected = settings.splitApps, apps = apps,
+                    onSave = { m, set ->
+                        vm.setSplit(m, set)
+                        Toast.makeText(context, context.getString(R.string.split_saved), Toast.LENGTH_SHORT).show()
+                        nav.popBackStack()
+                    },
+                    onBack = { nav.popBackStack() },
+                )
+            }
             composable(Tab.SETTINGS.route) {
                 val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
                 SettingsScreen(
@@ -211,6 +231,11 @@ fun SiparApp(vm: MainViewModel) {
                     },
                     onTheme = { vm.setTheme(it) },
                     onAddOwnKey = if (vm.managedMode) pasteKeys else null,
+                    // Per-app VPN is Premium on our servers; with own keys (no backend) it is open.
+                    splitLocked = vm.managedMode && account?.isPremium != true,
+                    onSplit = {
+                        if (vm.managedMode && account?.isPremium != true) go(Tab.PREMIUM.route) else nav.navigate(APPS_ROUTE)
+                    },
                     language = remember { tj.sipar.vpn.data.AppLanguage.current(context) },
                     onLanguage = { tag -> context.findActivity()?.let { tj.sipar.vpn.data.AppLanguage.set(it, tag) } },
                     googleEmail = if (googleShown) account0?.email.orEmpty() else null,

@@ -181,4 +181,20 @@
     <string name="update_available">Доступна %1$s</string>
     <string name="ok">Понятно</string>
     <string name="close">Закрыть</string>
+    <string name="back">Назад</string>
+    <string name="save">Сохранить</string>
+    <string name="split_title">Приложения через VPN</string>
+    <string name="split_all">Все приложения</string>
+    <string name="split_only">Только выбранные</string>
+    <string name="split_except">Все, кроме выбранных</string>
+    <string name="split_all_desc">Все приложения работают через VPN.</string>
+    <string name="split_only_desc">Через VPN идут только выбранные приложения, например Instagram и YouTube. Банки и остальные работают напрямую.</string>
+    <string name="split_except_desc">Через VPN идёт всё, кроме выбранных приложений, например вашего банка.</string>
+    <string name="split_search">Поиск приложений</string>
+    <string name="split_count">Выбрано: %1$d</string>
+    <string name="split_value_all">Все</string>
+    <string name="split_value_only">Только %1$d</string>
+    <string name="split_value_except">Все, кроме %1$d</string>
+    <string name="split_saved">Сохранено</string>
+    <string name="benefit_split">VPN только для выбранных приложений</string>
 </resources>

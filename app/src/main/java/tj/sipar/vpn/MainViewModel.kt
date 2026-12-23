@@ -223,6 +223,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun disconnect() = SiparVpnService.disconnect(getApplication())
 
+    /** Saves the per-app choice; a running tunnel is rebuilt at once so it takes effect. */
+    fun setSplit(mode: tj.sipar.vpn.data.SplitMode, apps: Set<String>) = viewModelScope.launch {
+        repo.setSplit(mode, apps)
+        if (state.value is VpnState.Connected) connect()
+    }
+
     fun selectServer(id: String) {
         viewModelScope.launch {
             repo.setServer(id)

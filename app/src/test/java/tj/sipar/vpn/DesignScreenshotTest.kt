@@ -306,4 +306,25 @@ class DesignScreenshotTest {
             )
         }
     }
+
+    @Test fun apps_only_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        val apps = listOf("Instagram", "YouTube", "Telegram", "WhatsApp", "Сбербанк", "Госуслуги", "Яндекс Карты", "Chrome")
+            .map { tj.sipar.vpn.ui.apps.AppEntry("pkg." + it.hashCode(), it, null) }
+        snap {
+            tj.sipar.vpn.ui.apps.AppsScreen(
+                tj.sipar.vpn.data.SplitMode.ONLY, apps.take(3).map { it.pkg }.toSet(), apps, { _, _ -> }, {},
+            )
+        }
+    }
+
+    @Test fun settings_split_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap {
+            SettingsScreen(
+                AppSettings(splitMode = tj.sipar.vpn.data.SplitMode.ONLY, splitApps = setOf("a", "b", "c")),
+                "0.11.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {}, onSplit = {},
+            )
+        }
+    }
 }

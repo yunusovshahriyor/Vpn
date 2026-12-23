@@ -171,4 +171,20 @@
     <string name="update_available">New: %1$s</string>
     <string name="ok">OK</string>
     <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="split_title">Apps through VPN</string>
+    <string name="split_all">All apps</string>
+    <string name="split_only">Only the chosen apps</string>
+    <string name="split_except">All apps except the chosen</string>
+    <string name="split_all_desc">Every app goes through the VPN.</string>
+    <string name="split_only_desc">Only the chosen apps go through the VPN, e.g. Instagram and YouTube. Banks and the rest work directly.</string>
+    <string name="split_except_desc">Everything goes through the VPN except the chosen apps, e.g. your bank.</string>
+    <string name="split_search">Search apps</string>
+    <string name="split_count">Chosen: %1$d</string>
+    <string name="split_value_all">All</string>
+    <string name="split_value_only">Only %1$d</string>
+    <string name="split_value_except">All but %1$d</string>
+    <string name="split_saved">Saved</string>
+    <string name="benefit_split">VPN only for the apps you choose</string>
 </resources>

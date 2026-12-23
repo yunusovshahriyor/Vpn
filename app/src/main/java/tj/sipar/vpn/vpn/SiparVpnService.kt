@@ -14,6 +14,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,7 +82,7 @@ class SiparVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun startTunnel(server: Server, bypassRu: Boolean) {
+    private suspend fun startTunnel(server: Server, bypassRu: Boolean) {
         stopCore()
         VpnController.update(VpnState.Connecting(server.name))
         try {
@@ -94,7 +95,7 @@ class SiparVpnService : VpnService() {
                 .addAddress("fd66:6f72:7072::1", 126)
                 .addRoute("::", 0)
                 .addDnsServer(XrayConfig.DNS_SERVER)
-                .addDisallowedApplication(packageName)
+            applySplit(builder, server)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
             val pfd = builder.establish() ?: error(getString(R.string.error_permission))
             tun = pfd
@@ -174,6 +175,28 @@ class SiparVpnService : VpnService() {
                 .setAutoCancel(true)
                 .build(),
         )
+    }
+
+    /**
+     * Per-app VPN. The app itself must stay outside the tunnel (Xray's own sockets would loop):
+     * in ONLY mode it simply is not on the list; otherwise it is excluded. Per-app choice is a
+     * Premium feature on our servers; a free user there gets the whole phone through the VPN.
+     */
+    private suspend fun applySplit(builder: Builder, server: Server) {
+        val s = tj.sipar.vpn.data.SettingsRepository(this).settings.first()
+        val allowed = !(server.managed && tj.sipar.vpn.data.FreePlan.isFree(this))
+        val mode = if (allowed) s.splitMode else tj.sipar.vpn.data.SplitMode.ALL
+        val apps = s.splitApps - packageName
+        // Uninstalled apps throw; skip them. If none of the chosen apps is left, fall back to all.
+        fun add(f: (String) -> Unit) = apps.count { runCatching { f(it) }.isSuccess }
+        when {
+            mode == tj.sipar.vpn.data.SplitMode.ONLY && add { builder.addAllowedApplication(it) } > 0 -> Unit
+            mode == tj.sipar.vpn.data.SplitMode.EXCEPT -> {
+                builder.addDisallowedApplication(packageName)
+                add { builder.addDisallowedApplication(it) }
+            }
+            else -> builder.addDisallowedApplication(packageName)
+        }
     }
 
     /** Xray returns byte counters since the previous query: poll once a second. */

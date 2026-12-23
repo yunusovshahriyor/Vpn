@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
+/** Which apps go through the VPN: all, only the chosen ones, or all but the chosen ones. */
+enum class SplitMode { ALL, ONLY, EXCEPT }
+
 const val FASTEST_ID = "auto"
 
 data class AppSettings(
@@ -18,6 +21,9 @@ data class AppSettings(
     val autoConnect: Boolean = false,
     val bypassRu: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.DARK,
+    val splitMode: SplitMode = SplitMode.ALL,
+    /** Package names chosen for [splitMode]. */
+    val splitApps: Set<String> = emptySet(),
 )
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -29,6 +35,8 @@ class SettingsRepository(private val context: Context) {
         val bypassRu = booleanPreferencesKey("bypass_ru")
         val theme = stringPreferencesKey("theme")
         val links = stringPreferencesKey("server_links")
+        val splitMode = stringPreferencesKey("split_mode")
+        val splitApps = stringPreferencesKey("split_apps")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -38,6 +46,8 @@ class SettingsRepository(private val context: Context) {
             autoConnect = p[Keys.autoConnect] ?: d.autoConnect,
             bypassRu = p[Keys.bypassRu] ?: d.bypassRu,
             themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
+            splitMode = p[Keys.splitMode]?.let { runCatching { SplitMode.valueOf(it) }.getOrNull() } ?: d.splitMode,
+            splitApps = p[Keys.splitApps].orEmpty().split('\n').filter { it.isNotBlank() }.toSet(),
         )
     }
 
@@ -75,4 +85,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAutoConnect(v: Boolean) = put(Keys.autoConnect, v)
     suspend fun setBypassRu(v: Boolean) = put(Keys.bypassRu, v)
     suspend fun setTheme(v: ThemeMode) = put(Keys.theme, v.name)
+    suspend fun setSplit(mode: SplitMode, apps: Set<String>) {
+        context.dataStore.edit {
+            it[Keys.splitMode] = mode.name
+            it[Keys.splitApps] = apps.sorted().joinToString("\n")
+        }
+    }
 }

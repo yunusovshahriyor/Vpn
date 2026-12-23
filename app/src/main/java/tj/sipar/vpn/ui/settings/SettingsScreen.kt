@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
@@ -74,6 +75,9 @@ fun SettingsScreen(
     /** Name of a newer version announced by the backend; the version row then opens [onUpdate]. */
     updateName: String? = null,
     onUpdate: () -> Unit = {},
+    /** "Apps through VPN": null hides the row; [splitLocked] = a Premium feature for this user. */
+    onSplit: (() -> Unit)? = null,
+    splitLocked: Boolean = false,
 ) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) }
@@ -96,6 +100,18 @@ fun SettingsScreen(
             Divider()
             SwitchItem(Icons.AutoMirrored.Rounded.AltRoute, stringResource(R.string.bypass_ru), stringResource(R.string.bypass_ru_desc), settings.bypassRu, onBypassRu)
             Divider()
+            if (onSplit != null) {
+                ValueItem(
+                    Icons.Rounded.Apps, stringResource(R.string.split_title),
+                    if (splitLocked) stringResource(R.string.tab_premium) else when (settings.splitMode) {
+                        tj.sipar.vpn.data.SplitMode.ALL -> stringResource(R.string.split_value_all)
+                        tj.sipar.vpn.data.SplitMode.ONLY -> stringResource(R.string.split_value_only, settings.splitApps.size)
+                        tj.sipar.vpn.data.SplitMode.EXCEPT -> stringResource(R.string.split_value_except, settings.splitApps.size)
+                    },
+                    onSplit,
+                )
+                Divider()
+            }
             ValueItem(Icons.Rounded.Lock, stringResource(R.string.kill_switch), stringResource(R.string.kill_switch_desc), onKillSwitch)
             if (onAddOwnKey != null) {
                 Divider()

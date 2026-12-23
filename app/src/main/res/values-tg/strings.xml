@@ -171,4 +171,20 @@
     <string name="update_available">Нав: %1$s</string>
     <string name="ok">Фаҳмо</string>
     <string name="close">Пӯшидан</string>
+    <string name="back">Бозгашт</string>
+    <string name="save">Сабт кардан</string>
+    <string name="split_title">Барномаҳо тавассути VPN</string>
+    <string name="split_all">Ҳамаи барномаҳо</string>
+    <string name="split_only">Танҳо интихобшудаҳо</string>
+    <string name="split_except">Ҳама, ба ғайр аз интихобшудаҳо</string>
+    <string name="split_all_desc">Ҳамаи барномаҳо тавассути VPN кор мекунанд.</string>
+    <string name="split_only_desc">Танҳо барномаҳои интихобшуда тавассути VPN мегузаранд, масалан Instagram ва YouTube. Бонкҳо ва дигарон мустақим кор мекунанд.</string>
+    <string name="split_except_desc">Ҳама чиз тавассути VPN мегузарад, ба ғайр аз барномаҳои интихобшуда, масалан бонки шумо.</string>
+    <string name="split_search">Ҷустуҷӯи барнома</string>
+    <string name="split_count">Интихоб шуд: %1$d</string>
+    <string name="split_value_all">Ҳама</string>
+    <string name="split_value_only">Танҳо %1$d</string>
+    <string name="split_value_except">Ҳама, ба ғайр аз %1$d</string>
+    <string name="split_saved">Сабт шуд</string>
+    <string name="benefit_split">VPN танҳо барои барномаҳои интихобшуда</string>
 </resources>
