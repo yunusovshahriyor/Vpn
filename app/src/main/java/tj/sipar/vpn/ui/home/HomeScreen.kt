@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -80,6 +81,9 @@ fun HomeScreen(
     freeEndsAt: Long? = null,
     /** The last connection was ended by the free plan's 1-hour limit. */
     freeLimitHit: Boolean = false,
+    /** "+1 hour for an ad"; null hides the button (no rewarded unit configured). */
+    onWatchAd: (() -> Unit)? = null,
+    adLoading: Boolean = false,
 ) {
     val context = LocalContext.current
     val status = LocalStatusColors.current
@@ -158,7 +162,7 @@ fun HomeScreen(
                 ConnectionTimer(state.sinceMillis)
                 if (freeEndsAt != null) {
                     Spacer(Modifier.height(8.dp))
-                    FreeCountdown(freeEndsAt)
+                    FreeCountdown(freeEndsAt, onWatchAd, adLoading)
                 }
             } else {
                 Text(
@@ -230,7 +234,7 @@ fun HomeScreen(
 
 /** Free plan: time left until the connection is cut, ticking every second. */
 @Composable
-private fun FreeCountdown(endsAt: Long) {
+private fun FreeCountdown(endsAt: Long, onWatchAd: (() -> Unit)?, adLoading: Boolean) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(endsAt) {
         while (true) { now = System.currentTimeMillis(); delay(1000) }
@@ -245,6 +249,25 @@ private fun FreeCountdown(endsAt: Long) {
         Icon(Icons.Rounded.Timer, null, tint = c, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(stringResource(R.string.free_left, text), color = c, style = MaterialTheme.typography.labelLarge)
+    }
+    if (onWatchAd != null && tj.sipar.vpn.data.FreePlan.canExtend(endsAt, now)) {
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.FilledTonalButton(
+            onClick = onWatchAd,
+            enabled = !adLoading,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.height(36.dp),
+        ) {
+            if (adLoading) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ad_loading), style = MaterialTheme.typography.labelLarge)
+            } else {
+                Icon(Icons.Rounded.PlayCircle, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.watch_ad_hour), style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }
 

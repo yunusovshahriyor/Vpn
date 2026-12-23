@@ -13,6 +13,16 @@ import tj.sipar.vpn.api.AccountRepository
  */
 object FreePlan {
     const val SESSION_MS = 60 * 60 * 1000L
+    /** Each rewarded ad adds this much to a running free session. */
+    const val BONUS_MS = 60 * 60 * 1000L
+    /** A free session never ends further away than this: extensions stop at the cap. */
+    const val MAX_AHEAD_MS = 3 * 60 * 60 * 1000L
+    /** Warn this long before the cut, while there is still time to watch an ad. */
+    const val WARN_MS = 5 * 60 * 1000L
+
+    /** The rewarded button is offered while one more bonus still fits under the cap. */
+    fun canExtend(endsAt: Long, now: Long = System.currentTimeMillis()): Boolean =
+        endsAt - now + BONUS_MS <= MAX_AHEAD_MS
 
     suspend fun isFree(context: Context): Boolean {
         val repo = AccountRepository(context)

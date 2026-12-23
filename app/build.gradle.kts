@@ -37,6 +37,7 @@ android {
         // Yandex ad units (R-M-XXXXXX-Y); for testing demo-interstitial-yandex / demo-banner-yandex.
         // Empty = that ad is off.
         buildConfigField("String", "YANDEX_INTERSTITIAL", "\"${siparProp("sipar.yandexInterstitial")}\"")
+        buildConfigField("String", "YANDEX_REWARDED", "\"${siparProp("sipar.yandexRewarded")}\"")
         buildConfigField("String", "YANDEX_BANNER", "\"${siparProp("sipar.yandexBanner")}\"")
     }
 

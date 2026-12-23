@@ -65,6 +65,8 @@ import kotlin.coroutines.resume
 object Ads {
     private const val TAG = "Ads"
     private const val LOAD_TIMEOUT_MS = 6_000L
+    /** The user is waiting on a button: give the rewarded ad a little longer. */
+    private const val REWARDED_TIMEOUT_MS = 10_000L
 
     private val initLock = Mutex()
     private var initialized = false
@@ -86,7 +88,56 @@ object Ads {
 
     /** The app went to the background (not a rotation or language change). Call from onStop. */
     fun onAppLeft(activity: ComponentActivity) {
-        if (!activity.isChangingConfigurations) entryPending = true
+        // An ad of ours covering the app is not the user leaving it.
+        if (!activity.isChangingConfigurations && !adShowing) entryPending = true
+    }
+
+    /** One of our full-screen ads is up (it stops the activity underneath). */
+    private var adShowing = false
+
+    val rewardedEnabled: Boolean get() = BuildConfig.YANDEX_REWARDED.isNotBlank()
+
+    enum class RewardResult { REWARDED, NOT_REWARDED, UNAVAILABLE }
+
+    /**
+     * Rewarded ad, started by the user ("+1 hour for an ad"). Returns once it is closed;
+     * [RewardResult.REWARDED] only when Yandex reports the reward (the ad was watched through).
+     */
+    suspend fun showRewarded(activity: ComponentActivity): RewardResult {
+        val unit = BuildConfig.YANDEX_REWARDED
+        if (unit.isBlank()) return RewardResult.UNAVAILABLE
+        val ad = withTimeoutOrNull(REWARDED_TIMEOUT_MS) {
+            init(activity)
+            val request = AdRequest.Builder(unit).build()
+            when (val r = com.yandex.mobile.ads.rewarded.RewardedAdLoader(activity.applicationContext).loadAd(request)) {
+                is com.yandex.mobile.ads.rewarded.RewardedAdLoadResult.Success -> r.ad
+                is com.yandex.mobile.ads.rewarded.RewardedAdLoadResult.Failure -> {
+                    Log.w(TAG, "rewarded: ${r.error.code} ${r.error.description}"); null
+                }
+                else -> null
+            }
+        } ?: return RewardResult.UNAVAILABLE
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return RewardResult.UNAVAILABLE
+        return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            var rewarded = false
+            fun finish(r: RewardResult) {
+                adShowing = false
+                if (cont.isActive) cont.resumeWith(Result.success(r))
+            }
+            ad.setAdEventListener(object : com.yandex.mobile.ads.rewarded.RewardedAdEventListener {
+                override fun onAdShown() {}
+                override fun onAdFailedToShow(adError: AdError) {
+                    Log.w(TAG, "rewarded: ${adError.description}")
+                    finish(RewardResult.UNAVAILABLE)
+                }
+                override fun onAdDismissed() { finish(if (rewarded) RewardResult.REWARDED else RewardResult.NOT_REWARDED) }
+                override fun onAdClicked() {}
+                override fun onAdImpression(impressionData: ImpressionData?) {}
+                override fun onRewarded(reward: com.yandex.mobile.ads.rewarded.Reward) { rewarded = true }
+            })
+            adShowing = true
+            ad.show(activity)
+        }
     }
 
     /**
@@ -116,11 +167,15 @@ object Ads {
         if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         ad.setAdEventListener(object : InterstitialAdEventListener {
             override fun onAdShown() { lastShownAt = android.os.SystemClock.elapsedRealtime() }
-            override fun onAdFailedToShow(adError: AdError) { Log.w(TAG, "interstitial: ${adError.description}") }
-            override fun onAdDismissed() {}
+            override fun onAdFailedToShow(adError: AdError) {
+                adShowing = false
+                Log.w(TAG, "interstitial: ${adError.description}")
+            }
+            override fun onAdDismissed() { adShowing = false }
             override fun onAdClicked() {}
             override fun onAdImpression(impressionData: ImpressionData?) {}
         })
+        adShowing = true
         ad.show(activity)
     }
 

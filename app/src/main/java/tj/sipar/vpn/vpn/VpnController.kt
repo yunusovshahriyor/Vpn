@@ -36,6 +36,14 @@ object VpnController {
     val freeLimitHit: StateFlow<Boolean> = _freeLimitHit.asStateFlow()
 
     internal fun setFreeEndsAt(t: Long?) { _freeEndsAt.value = t }
+
+    /** A rewarded ad was watched: push the running free session's end out (up to the cap). */
+    fun extendFree(): Boolean {
+        val end = _freeEndsAt.value ?: return false
+        val now = System.currentTimeMillis()
+        _freeEndsAt.value = minOf(end + tj.sipar.vpn.data.FreePlan.BONUS_MS, now + tj.sipar.vpn.data.FreePlan.MAX_AHEAD_MS)
+        return true
+    }
     internal fun setFreeLimitHit(v: Boolean) { _freeLimitHit.value = v }
 
     internal fun update(state: VpnState) { _state.value = state }

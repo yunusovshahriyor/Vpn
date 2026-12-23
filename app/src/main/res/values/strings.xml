@@ -106,4 +106,11 @@
     <string name="tile_promo_text">With Premium you turn the VPN on and off right from the quick settings panel, without opening the app. Premium also has no ads and no 1-hour limit.</string>
     <string name="later">Later</string>
     <string name="free_left">Free plan · turns off in %1$s</string>
+    <string name="watch_ad_hour">+1 hour · watch an ad</string>
+    <string name="ad_loading">Loading the ad…</string>
+    <string name="ad_unavailable">No ad right now. Try again in a minute.</string>
+    <string name="ad_not_finished">Watch the ad to the end to get +1 hour.</string>
+    <string name="bonus_added">+1 hour added</string>
+    <string name="notif_warn_title">VPN turns off in 5 minutes</string>
+    <string name="notif_warn_text">Open the app and watch a short ad to get +1 hour. Premium has no time limit.</string>
 </resources>

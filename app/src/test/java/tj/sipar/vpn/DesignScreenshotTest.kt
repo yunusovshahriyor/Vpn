@@ -179,7 +179,7 @@ class DesignScreenshotTest {
             HomeScreen(
                 VpnState.Connected(server.name, System.currentTimeMillis() - 754_000),
                 Traffic(downBytesPerSec = 2_457_600, upBytesPerSec = 318_000), server, false, {}, {}, {},
-                showLocation = false, freeEndsAt = System.currentTimeMillis() + (47 * 60 + 12) * 1000L + 500,
+                showLocation = false, freeEndsAt = System.currentTimeMillis() + (47 * 60 + 12) * 1000L + 500, onWatchAd = {},
             )
         }
     }

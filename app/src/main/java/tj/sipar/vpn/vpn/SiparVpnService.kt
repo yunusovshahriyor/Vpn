@@ -115,26 +115,41 @@ class SiparVpnService : VpnService() {
         }
     }
 
-    /** Free plan: a connection to our servers ends after an hour; Premium (also bought meanwhile) never. */
+    /**
+     * Free plan: a connection to our servers ends after an hour; Premium (also bought meanwhile)
+     * never. The end lives in [VpnController.freeEndsAt], so a rewarded ad can push it out while
+     * this waits: the loop re-reads it each time it wakes.
+     */
     private fun startFreeLimit() {
         limitJob?.cancel()
         limitJob = scope.launch {
             if (!tj.sipar.vpn.data.FreePlan.isFree(this@SiparVpnService)) return@launch
             VpnController.setFreeEndsAt(System.currentTimeMillis() + tj.sipar.vpn.data.FreePlan.SESSION_MS)
-            delay(tj.sipar.vpn.data.FreePlan.SESSION_MS)
+            var warnedFor = 0L
+            while (true) {
+                val end = VpnController.freeEndsAt.value ?: return@launch
+                val left = end - System.currentTimeMillis()
+                if (left <= 0) break
+                val warn = tj.sipar.vpn.data.FreePlan.WARN_MS
+                if (left <= warn && warnedFor != end) {
+                    warnedFor = end
+                    if (tj.sipar.vpn.data.FreePlan.isFree(this@SiparVpnService)) notifyLimit(warning = true)
+                }
+                delay(if (left > warn) left - warn else left)
+            }
             if (!tj.sipar.vpn.data.FreePlan.isFree(this@SiparVpnService)) {
                 VpnController.setFreeEndsAt(null)
                 return@launch
             }
             // Flag and notice first: stopping the service cancels this scope.
             VpnController.setFreeLimitHit(true)
-            notifyLimit()
+            notifyLimit(warning = false)
             limitJob = null // stopTunnel() must not cancel this coroutine while it runs
             lock.withLock { stopTunnel() }
         }
     }
 
-    private fun notifyLimit() {
+    private fun notifyLimit(warning: Boolean) {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
@@ -152,9 +167,9 @@ class SiparVpnService : VpnService() {
             LIMIT_NOTIF_ID,
             NotificationCompat.Builder(this, LIMIT_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_shield)
-                .setContentTitle(getString(R.string.notif_limit_title))
-                .setContentText(getString(R.string.notif_limit_text))
-                .setStyle(NotificationCompat.BigTextStyle().bigText(getString(R.string.notif_limit_text)))
+                .setContentTitle(getString(if (warning) R.string.notif_warn_title else R.string.notif_limit_title))
+                .setContentText(getString(if (warning) R.string.notif_warn_text else R.string.notif_limit_text))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(getString(if (warning) R.string.notif_warn_text else R.string.notif_limit_text)))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build(),
@@ -258,7 +273,8 @@ class SiparVpnService : VpnService() {
         private const val CHANNEL_ID = "vpn_status"
         private const val NOTIF_ID = 42
         private const val LIMIT_CHANNEL_ID = "free_limit"
-        private const val LIMIT_NOTIF_ID = 43
+        /** The free plan's warning and cut notice share it: the cut replaces the warning. */
+        const val LIMIT_NOTIF_ID = 43
         const val ACTION_CONNECT = "tj.sipar.vpn.CONNECT"
         const val ACTION_DISCONNECT = "tj.sipar.vpn.DISCONNECT"
         const val EXTRA_LINK = "link"

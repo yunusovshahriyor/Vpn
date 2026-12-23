@@ -106,4 +106,11 @@
     <string name="tile_promo_text">Бо Премиум VPN-ро мустақиман аз панели болои экран, бе кушодани барнома, фаъол ва хомӯш мекунед. Инчунин дар Премиум реклама ва маҳдудияти 1 соат нест.</string>
     <string name="later">Баъдтар</string>
     <string name="free_left">Ройгон · баъди %1$s хомӯш мешавад</string>
+    <string name="watch_ad_hour">+1 соат · тамошои реклама</string>
+    <string name="ad_loading">Реклама бор мешавад…</string>
+    <string name="ad_unavailable">Ҳоло реклама нест. Баъди як дақиқа боз кӯшиш кунед.</string>
+    <string name="ad_not_finished">Барои гирифтани +1 соат рекламаро то охир тамошо кунед.</string>
+    <string name="bonus_added">+1 соат илова шуд</string>
+    <string name="notif_warn_title">VPN баъди 5 дақиқа хомӯш мешавад</string>
+    <string name="notif_warn_text">Барномаро кушоед ва рекламаи кӯтоҳро тамошо кунед, то +1 соат гиред. Дар Премиум маҳдудияти вақт нест.</string>
 </resources>

@@ -53,6 +53,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** A free user tapped the Quick Settings tile; the app explains it is a Premium feature. */
     val tilePromo: StateFlow<Boolean> = _tilePromo
     fun showTilePromo(v: Boolean) { _tilePromo.value = v }
+
+    private val _rewardLoading = MutableStateFlow(false)
+    val rewardLoading: StateFlow<Boolean> = _rewardLoading.asStateFlow()
+
+    /** "+1 hour for an ad": shows a rewarded ad and, if it was watched, extends the free session. */
+    fun watchAdForHour(activity: androidx.activity.ComponentActivity, onResult: (tj.sipar.vpn.ads.Ads.RewardResult) -> Unit) {
+        if (_rewardLoading.value) return
+        _rewardLoading.value = true
+        viewModelScope.launch {
+            val r = try { tj.sipar.vpn.ads.Ads.showRewarded(activity) } finally { _rewardLoading.value = false }
+            if (r == tj.sipar.vpn.ads.Ads.RewardResult.REWARDED && VpnController.extendFree()) {
+                // The 5-minute warning, if it is up, no longer holds.
+                getApplication<Application>().getSystemService(android.app.NotificationManager::class.java)
+                    .cancel(SiparVpnService.LIMIT_NOTIF_ID)
+            }
+            onResult(r)
+        }
+    }
     val traffic: StateFlow<Traffic> = VpnController.traffic
 
     val settings: StateFlow<AppSettings> =

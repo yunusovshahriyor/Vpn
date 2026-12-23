@@ -66,6 +66,7 @@ fun SiparApp(vm: MainViewModel) {
     val freeEndsAt by vm.freeEndsAt.collectAsStateWithLifecycle()
     val freeLimitHit by vm.freeLimitHit.collectAsStateWithLifecycle()
     val tilePromo by vm.tilePromo.collectAsStateWithLifecycle()
+    val rewardLoading by vm.rewardLoading.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
     val syncError by vm.syncError.collectAsStateWithLifecycle()
     // With our own servers there is a single location: no Locations tab.
@@ -145,6 +146,20 @@ fun SiparApp(vm: MainViewModel) {
                     showLocation = !vm.managedMode,
                     freeEndsAt = freeEndsAt,
                     freeLimitHit = freeLimitHit,
+                    adLoading = rewardLoading,
+                    onWatchAd = if (tj.sipar.vpn.ads.Ads.rewardedEnabled) {
+                        {
+                            val activity = context.findActivity() as? androidx.activity.ComponentActivity
+                            if (activity != null) vm.watchAdForHour(activity) { r ->
+                                val msg = when (r) {
+                                    tj.sipar.vpn.ads.Ads.RewardResult.REWARDED -> R.string.bonus_added
+                                    tj.sipar.vpn.ads.Ads.RewardResult.NOT_REWARDED -> R.string.ad_not_finished
+                                    tj.sipar.vpn.ads.Ads.RewardResult.UNAVAILABLE -> R.string.ad_unavailable
+                                }
+                                Toast.makeText(context, context.getString(msg), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } else null,
                     // Free users only; a new user (no account yet) and the trial count as Premium.
                     banner = if (vm.managedMode && account?.isPremium == false && tj.sipar.vpn.ads.Ads.bannerEnabled) {
                         { tj.sipar.vpn.ads.Ads.Banner(maxHeightDp = 100, onClose = { go(Tab.PREMIUM.route) }) }
