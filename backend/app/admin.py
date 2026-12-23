@@ -207,6 +207,24 @@ def install(app: FastAPI, get_db, syncer) -> None:
         db.set_setting(con, "plans", json.dumps([p.model_dump() for p in body.plans]))
         return {"plans": db.get_plans(con)}
 
+    class LinksIn(BaseModel):
+        buy_url: str = Field(default="", max_length=500)
+        support_url: str = Field(default="", max_length=500)
+        share_url: str = Field(default="", max_length=500)
+
+    @app.get("/admin/api/links")
+    def get_links(_=Depends(admin), con=Depends(get_db)):
+        return db.get_links(con)
+
+    @app.post("/admin/api/links")
+    def set_links(body: LinksIn, _=Depends(admin), con=Depends(get_db)):
+        for k, v in body.model_dump().items():
+            v = v.strip()
+            if v and not v.startswith(("https://", "http://", "tg://")):
+                raise HTTPException(400, "Пайванд бояд бо https:// сар шавад")
+            db.set_setting(con, "link_" + k, v)
+        return db.get_links(con)
+
     class AppUpdateIn(BaseModel):
         code: int = Field(ge=0, le=2_000_000_000)          # 0 = no update announced
         name: str = Field(default="", max_length=32)

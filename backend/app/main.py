@@ -117,8 +117,7 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "update": db.get_app_update(con),
             "announcements": db.announcements_for(con, premium, t),
             "currency": "₽",
-            "buy_url": config.BUY_URL,
-            "support_url": config.SUPPORT_URL,
+            **{k: v for k, v in db.get_links(con).items() if k != "share_url"},
         }
 
     def referral(con, user, t: int) -> dict | None:
@@ -130,7 +129,7 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "invited": invited,
             "days": config.REFERRAL_DAYS,
             "can_enter": ref_eligible(con, user, t) is None,
-            "share_url": config.SHARE_URL,
+            "share_url": db.get_links(con)["share_url"],
         }
 
     def ref_eligible(con, user, t: int) -> str | None:

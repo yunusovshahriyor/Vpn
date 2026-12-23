@@ -521,3 +521,22 @@ def test_announcements_reach_their_audience(env, monkeypatch):
     con = db.connect(path)
     con.execute("UPDATE announcements SET expires_at = 1")
     assert client.get("/v1/account", headers=free).json()["announcements"] == []
+
+
+def test_links_from_admin_override_env(env, monkeypatch):
+    client, syncer, agent, path = env
+    monkeypatch.setattr("app.config.BUY_URL", "https://t.me/env_buy")
+    h = register(client)
+    acc = client.get("/v1/account", headers=h).json()
+    assert acc["buy_url"] == "https://t.me/env_buy" and acc["support_url"] == ""
+    a = admin_client(path, monkeypatch)
+    a.post("/admin/api/login", json={"username": "boss", "password": "correct horse battery"}, headers=H)
+    assert a.post("/admin/api/links", json={"support_url": "javascript:x"}, headers=H).status_code == 400
+    r = a.post("/admin/api/links", json={"buy_url": "https://t.me/pay", "support_url": "https://t.me/help",
+                                         "share_url": "https://t.me/chan"}, headers=H)
+    assert r.json() == {"buy_url": "https://t.me/pay", "support_url": "https://t.me/help", "share_url": "https://t.me/chan"}
+    acc = client.get("/v1/account", headers=h).json()
+    assert (acc["buy_url"], acc["support_url"], acc["referral"]["share_url"]) == (
+        "https://t.me/pay", "https://t.me/help", "https://t.me/chan")
+    a.post("/admin/api/links", json={"buy_url": "", "support_url": "https://t.me/help", "share_url": ""}, headers=H)
+    assert client.get("/v1/account", headers=h).json()["buy_url"] == ""  # cleared in the panel = off

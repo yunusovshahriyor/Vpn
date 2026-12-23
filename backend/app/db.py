@@ -176,6 +176,19 @@ def grant_premium(con, user_id: int, days: int, amount: int = 0, note: str = "",
 DEFAULT_PLANS = '[{"days": 30, "price": 99}, {"days": 90, "price": 249}, {"days": 365, "price": 799}]'
 
 
+LINK_KEYS = ("buy_url", "support_url", "share_url")
+
+
+def get_links(con) -> dict:
+    """Links set in the admin panel; until one is saved there, the value from backend.env."""
+    env = {"buy_url": config.BUY_URL, "support_url": config.SUPPORT_URL, "share_url": config.SHARE_URL}
+    out = {}
+    for k in LINK_KEYS:
+        row = con.execute("SELECT value FROM settings WHERE key = ?", ("link_" + k,)).fetchone()
+        out[k] = row["value"] if row else env[k]
+    return out
+
+
 def get_plans(con) -> list[dict]:
     """Premium plans set in the admin panel: [{"days", "price"}], shortest first. Empty = none."""
     import json

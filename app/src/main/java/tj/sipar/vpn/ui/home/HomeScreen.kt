@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -84,6 +85,8 @@ fun HomeScreen(
     /** "+1 hour for an ad"; null hides the button (no rewarded unit configured). */
     onWatchAd: (() -> Unit)? = null,
     adLoading: Boolean = false,
+    /** Shown under a failed connection; null hides it. */
+    onSupport: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val status = LocalStatusColors.current
@@ -169,6 +172,13 @@ fun HomeScreen(
                     sub ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                if (state is VpnState.Failed && onSupport != null) {
+                    androidx.compose.material3.TextButton(onClick = onSupport) {
+                        Icon(Icons.Rounded.SupportAgent, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.support_failed))
+                    }
+                }
             }
 
             Spacer(Modifier.height(16.dp))

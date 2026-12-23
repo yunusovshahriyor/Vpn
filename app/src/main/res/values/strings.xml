@@ -193,4 +193,8 @@
     <string name="connect_once_first">Connect once by hand first: Android asks for the VPN permission then.</string>
     <string name="auto_premium_only">Automatic start is a Premium feature. Open the app to connect.</string>
     <string name="benefit_auto">Turns on by itself when the phone starts</string>
+    <string name="support">Support</string>
+    <string name="support_write">Write to us</string>
+    <string name="support_failed">Not connecting? Write to us</string>
+    <string name="support_copied">Your ID is copied: paste it into the message</string>
 </resources>

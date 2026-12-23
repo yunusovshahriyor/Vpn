@@ -203,4 +203,8 @@
     <string name="connect_once_first">Сначала подключитесь один раз вручную — тогда Android даст разрешение на VPN.</string>
     <string name="auto_premium_only">Автозапуск — функция Премиум. Откройте приложение, чтобы подключиться.</string>
     <string name="benefit_auto">Включается сам при включении телефона</string>
+    <string name="support">Поддержка</string>
+    <string name="support_write">Написать</string>
+    <string name="support_failed">Не подключается? Напишите нам</string>
+    <string name="support_copied">Ваш ID скопирован — вставьте его в сообщение</string>
 </resources>

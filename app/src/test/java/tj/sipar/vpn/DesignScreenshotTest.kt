@@ -338,4 +338,21 @@ class DesignScreenshotTest {
             )
         }
     }
+
+    @Test fun home_failed_support_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap {
+            HomeScreen(VpnState.Failed("Сервер не отвечает"), Traffic(), server, false, {}, {}, {}, showLocation = false, onSupport = {})
+        }
+    }
+
+    @Test fun settings_support_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap {
+            SettingsScreen(
+                AppSettings(), "0.11.0", "", {}, {}, {}, {}, language = "ru", onLanguage = {},
+                onSplit = {}, onConnectOnBoot = {}, onSupport = {},
+            )
+        }
+    }
 }

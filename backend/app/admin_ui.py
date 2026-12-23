@@ -200,6 +200,25 @@ function showLogin() {
 }
 
 // ---------- pages ----------
+// Where the app's buttons lead: buying, support, and the download link in the invite text.
+function linksCard(l) {
+  const mk = (v, ph) => h('input', { type: 'url', value: v || '', placeholder: ph });
+  const buy = mk(l.buy_url, 'https://t.me/номи_шумо');
+  const support = mk(l.support_url, 'https://t.me/номи_дастгирӣ');
+  const share = mk(l.share_url, 'https://t.me/канали_шумо');
+  const field = (label, el) => h('div', {}, h('label', {}, label), el);
+  return h('div', { class: 'card' },
+    field('«Купить Премиум» (пардохт)', buy),
+    field('«Поддержка»', support),
+    field('Пайванди боргирӣ дар матни даъват', share),
+    h('div', { class: 'btns2' }, h('span'), h('button', { class: 'primary', onclick: async () => {
+      try {
+        await api('/links', { buy_url: buy.value.trim(), support_url: support.value.trim(), share_url: share.value.trim() });
+        toast('Сабт шуд');
+      } catch (e) { fail(e); }
+    } }, 'Сабт кардан')));
+}
+
 // The app compares this with its own version: newer = "update available"; below min = must update.
 function updateCard(u) {
   u = u || {};
@@ -249,7 +268,7 @@ function plansCard(plans) {
 }
 
 async function pageHome() {
-  const [s, pays, pl, up] = await Promise.all([api('/stats'), api('/payments?limit=30'), api('/plans'), api('/app-update')]);
+  const [s, pays, pl, up, links] = await Promise.all([api('/stats'), api('/payments?limit=30'), api('/plans'), api('/app-update'), api('/links')]);
   const stat = (v, label, accent) => h('div', { class: 'stat' + (accent ? ' accent' : '') }, h('b', {}, v), h('span', {}, label));
   layout('#/',
     h('div', { class: 'row' },
@@ -266,6 +285,8 @@ async function pageHome() {
       stat(s.active_30d, 'Фаъол дар 30 рӯз'),
       stat(money(s.revenue_total), 'Даромади умумӣ'),
     ),
+    h('h2', {}, 'Пайвандҳо'),
+    linksCard(links),
     h('h2', {}, 'Версияи нави барнома'),
     updateCard(up.update),
     h('h2', {}, 'Нархҳои Премиум'),

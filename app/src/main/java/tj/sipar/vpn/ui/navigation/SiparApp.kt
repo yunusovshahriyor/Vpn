@@ -152,6 +152,9 @@ fun SiparApp(vm: MainViewModel) {
                     freeEndsAt = freeEndsAt,
                     freeLimitHit = freeLimitHit,
                     adLoading = rewardLoading,
+                    onSupport = account?.supportUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                        { openSupport(context, url, account?.userId) }
+                    },
                     onWatchAd = if (tj.sipar.vpn.ads.Ads.rewardedEnabled) {
                         {
                             val activity = context.findActivity() as? androidx.activity.ComponentActivity
@@ -252,6 +255,9 @@ fun SiparApp(vm: MainViewModel) {
                     updateName = account?.update?.takeIf { it.isNewerThan(tj.sipar.vpn.BuildConfig.VERSION_CODE) }
                         ?.let { it.name.ifBlank { "#${it.code}" } },
                     onUpdate = { account?.update?.let { openUpdate(context, it.url) } },
+                    onSupport = account?.supportUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                        { openSupport(context, url, account?.userId) }
+                    },
                     onGoogle = {
                         scope.launch {
                             (googleSignIn() as? RedeemResult.Error)?.let {
@@ -297,6 +303,25 @@ fun SiparApp(vm: MainViewModel) {
             onDismiss = { vm.showTilePromo(false) },
         )
     }
+}
+
+/**
+ * Opens the support chat. The user's ID, app version and phone are copied first, so the first
+ * message already says who is writing (paste is one tap in Telegram).
+ */
+private fun openSupport(context: android.content.Context, url: String, userId: Long?) {
+    val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    val info = buildString {
+        append("Sipar VPN")
+        if (userId != null) append(" · ID #").append(userId)
+        append(" · v").append(version)
+        append(" · Android ").append(android.os.Build.VERSION.RELEASE)
+        append(" · ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+    }
+    val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+    cm?.setPrimaryClip(android.content.ClipData.newPlainText("Sipar VPN", info))
+    Toast.makeText(context, context.getString(R.string.support_copied), Toast.LENGTH_LONG).show()
+    openUpdate(context, url)
 }
 
 /** The download page or APK opens in the browser (or Telegram), which handles the download. */

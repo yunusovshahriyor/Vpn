@@ -193,4 +193,8 @@
     <string name="connect_once_first">Аввал як бор дастӣ пайваст шавед — он гоҳ Android барои VPN иҷозат медиҳад.</string>
     <string name="auto_premium_only">Оғози худкор — имконияти Премиум. Барои пайваст шудан барномаро кушоед.</string>
     <string name="benefit_auto">Ҳангоми фаъол шудани телефон худаш фаъол мешавад</string>
+    <string name="support">Дастгирӣ</string>
+    <string name="support_write">Навиштан</string>
+    <string name="support_failed">Пайваст намешавад? Ба мо нависед</string>
+    <string name="support_copied">ID-и шумо нусха гирифта шуд — онро ба паём гузоред</string>
 </resources>

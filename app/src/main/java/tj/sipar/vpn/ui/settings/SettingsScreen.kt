@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Translate
@@ -82,6 +83,8 @@ fun SettingsScreen(
     /** "Connect when the phone starts": null hides it; [bootLocked] = a Premium feature for this user. */
     onConnectOnBoot: ((Boolean) -> Unit)? = null,
     bootLocked: Boolean = false,
+    /** "Support": null hides it (no support link set in the admin panel). */
+    onSupport: (() -> Unit)? = null,
 ) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
     var languageDialog by rememberSaveable { mutableStateOf(false) }
@@ -150,6 +153,10 @@ fun SettingsScreen(
             }
             ValueItem(Icons.Rounded.Palette, stringResource(R.string.theme), themeLabels.getValue(settings.themeMode)) { themeDialog = true }
             Divider()
+            if (onSupport != null) {
+                ValueItem(Icons.Rounded.SupportAgent, stringResource(R.string.support), stringResource(R.string.support_write), onSupport)
+                Divider()
+            }
             if (updateName != null) {
                 ValueItem(
                     Icons.Rounded.SystemUpdate, stringResource(R.string.version),
