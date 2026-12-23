@@ -3,6 +3,9 @@ package tj.sipar.vpn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
 
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -226,5 +229,51 @@ class DesignScreenshotTest {
                 {}, { RedeemResult.Success },
             )
         } } finally { java.util.Locale.setDefault(before) }
+    }
+
+    /** A mock of the reminder notifications (the system draws real ones; texts are the app's). */
+    @Test fun reminders_mock_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFF1B1D22)).padding(16.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            ) {
+                listOf(
+                    R.string.remind_trial_3 to ctx.getString(R.string.remind_text_trial) + " " + ctx.getString(R.string.remind_from_price, "66\u00A0₽"),
+                    R.string.remind_premium_1 to ctx.getString(R.string.remind_text_premium),
+                    R.string.remind_premium_0 to ctx.getString(R.string.remind_text_ended),
+                ).forEach { (title, text) ->
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                        color = androidx.compose.ui.graphics.Color(0xFF2B2E35),
+                        contentColor = androidx.compose.ui.graphics.Color.White,
+                    ) {
+                        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth().padding(16.dp)) {
+                            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                androidx.compose.material3.Icon(
+                                    androidx.compose.ui.res.painterResource(R.drawable.ic_shield), null,
+                                    tint = androidx.compose.ui.graphics.Color(0xFF2EE6A6),
+                                    modifier = androidx.compose.ui.Modifier.size(16.dp),
+                                )
+                                androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(6.dp))
+                                androidx.compose.material3.Text("Sipar VPN · сейчас", style = MaterialTheme.typography.labelMedium,
+                                    color = androidx.compose.ui.graphics.Color(0xFFB7BCC8))
+                            }
+                            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(6.dp))
+                            androidx.compose.material3.Text(ctx.getString(title), style = MaterialTheme.typography.titleSmall)
+                            androidx.compose.material3.Text(text, style = MaterialTheme.typography.bodyMedium,
+                                color = androidx.compose.ui.graphics.Color(0xFFD5D9E2))
+                            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(8.dp))
+                            androidx.compose.material3.Text(
+                                ctx.getString(if (title == R.string.remind_trial_3) R.string.buy_premium else R.string.extend_premium),
+                                style = MaterialTheme.typography.labelLarge, color = androidx.compose.ui.graphics.Color(0xFF8AB4F8),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

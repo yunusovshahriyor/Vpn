@@ -162,4 +162,15 @@
         <item quantity="many">%d лет</item>
         <item quantity="other">%d года</item>
     </plurals>
+    <string name="notif_premium_channel">Напоминания о Премиум</string>
+    <string name="remind_premium_3">Премиум закончится через 3 дня</string>
+    <string name="remind_premium_1">Премиум закончится завтра</string>
+    <string name="remind_premium_0">Премиум закончился</string>
+    <string name="remind_trial_3">Бесплатный период закончится через 3 дня</string>
+    <string name="remind_trial_1">Бесплатный период закончится завтра</string>
+    <string name="remind_trial_0">Бесплатный период закончился</string>
+    <string name="remind_text_premium">Продлите заранее — и дальше без рекламы и без ограничения в 1 час. Выгоднее всего — на год.</string>
+    <string name="remind_text_trial">Купите Премиум, чтобы и дальше без рекламы и без ограничения в 1 час.</string>
+    <string name="remind_from_price">От %1$s в месяц.</string>
+    <string name="remind_text_ended">Вернулись реклама и ограничение в 1 час. Оформите Премиум, чтобы убрать их.</string>
 </resources>

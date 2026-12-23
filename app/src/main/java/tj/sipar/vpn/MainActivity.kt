@@ -15,6 +15,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Opened by a free user's tap on the Quick Settings tile: explain it is a Premium feature. */
         const val EXTRA_TILE_PROMO = "tile_promo"
+        /** Opened from a "Premium ends soon" reminder. */
+        const val EXTRA_OPEN_PREMIUM = "open_premium"
     }
 
     private val viewModel: MainViewModel by viewModels()
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: android.content.Intent?) {
         if (intent?.getBooleanExtra(EXTRA_TILE_PROMO, false) == true) viewModel.showTilePromo(true)
+        if (intent?.getBooleanExtra(EXTRA_OPEN_PREMIUM, false) == true) viewModel.openPremium(true)
     }
 
     override fun onStart() {

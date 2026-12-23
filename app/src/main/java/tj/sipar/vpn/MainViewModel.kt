@@ -56,6 +56,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val tilePromo: StateFlow<Boolean> = _tilePromo
     fun showTilePromo(v: Boolean) { _tilePromo.value = v }
 
+    private val _openPremium = MutableStateFlow(false)
+    /** Opened from a reminder: show the Premium tab (then reset). */
+    val openPremium: StateFlow<Boolean> = _openPremium
+    fun openPremium(v: Boolean) { _openPremium.value = v }
+
     private val _rewardLoading = MutableStateFlow(false)
     val rewardLoading: StateFlow<Boolean> = _rewardLoading.asStateFlow()
 

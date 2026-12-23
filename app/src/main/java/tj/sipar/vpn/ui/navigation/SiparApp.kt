@@ -226,6 +226,14 @@ fun SiparApp(vm: MainViewModel) {
         }
     }
 
+    val openPremium by vm.openPremium.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(openPremium) {
+        if (openPremium) {
+            vm.openPremium(false)
+            if (vm.managedMode) go(Tab.PREMIUM.route)
+        }
+    }
+
     if (tilePromo) {
         tj.sipar.vpn.ui.premium.TilePromoDialog(
             onBuy = { vm.showTilePromo(false); go(Tab.PREMIUM.route) },

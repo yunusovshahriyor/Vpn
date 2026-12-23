@@ -152,4 +152,15 @@
         <item quantity="one">%d year</item>
         <item quantity="other">%d years</item>
     </plurals>
+    <string name="notif_premium_channel">Premium reminders</string>
+    <string name="remind_premium_3">Premium ends in 3 days</string>
+    <string name="remind_premium_1">Premium ends tomorrow</string>
+    <string name="remind_premium_0">Premium has ended</string>
+    <string name="remind_trial_3">Your free period ends in 3 days</string>
+    <string name="remind_trial_1">Your free period ends tomorrow</string>
+    <string name="remind_trial_0">Your free period has ended</string>
+    <string name="remind_text_premium">Extend now to keep no ads and no 1-hour limit. The yearly plan is the best deal.</string>
+    <string name="remind_text_trial">Buy Premium to keep no ads and no 1-hour limit.</string>
+    <string name="remind_from_price">From %1$s a month.</string>
+    <string name="remind_text_ended">Ads and the 1-hour limit are back. Get Premium to remove them.</string>
 </resources>

@@ -61,6 +61,9 @@ class AccountRepository(private val context: Context) {
 
     private suspend fun save(a: Account) {
         context.accountStore.edit { it[Keys.cached] = a.toJson() }
+        // Reminders follow the end date: set again on every refresh, so buying more time moves them.
+        tj.sipar.vpn.notify.PremiumReminder.rememberTrial(context, a)
+        tj.sipar.vpn.notify.PremiumReminder.schedule(context, a)
     }
 
     suspend fun refresh(): Account = withToken { api.account(it) }.also { save(it) }
