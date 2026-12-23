@@ -61,9 +61,9 @@ class AccountParseTest {
 
     @org.junit.Test fun parsesAnnouncements() {
         val a = tj.sipar.vpn.api.Account.parse(org.json.JSONObject(
-            """{"announcements":[{"id":3,"title":"T","body":"B","button_text":"Go","button_url":"https://x"},{"id":0,"title":"bad"}]}"""
+            """{"announcements":[{"id":3,"title":"T","body":"B","button_text":"Go","button_url":"https://x","push":true},{"id":0,"title":"bad"}]}"""
         ))
-        org.junit.Assert.assertEquals(listOf(tj.sipar.vpn.api.Announcement(3, "T", "B", "Go", "https://x")), a.announcements)
+        org.junit.Assert.assertEquals(listOf(tj.sipar.vpn.api.Announcement(3, "T", "B", "Go", "https://x", push = true)), a.announcements)
         org.junit.Assert.assertEquals(a.announcements, tj.sipar.vpn.api.Account.fromJson(a.toJson()).announcements)
     }
 }

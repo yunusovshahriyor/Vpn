@@ -253,6 +253,7 @@ def install(app: FastAPI, get_db, syncer) -> None:
         button_url: str = Field(default="", max_length=500)
         audience: str = Field(default="all", pattern="^(all|free|premium)$")
         days: int = Field(default=7, ge=1, le=365)
+        push: bool = False
 
     @app.get("/admin/api/announcements")
     def list_announcements(_=Depends(admin), con=Depends(get_db)):
@@ -268,10 +269,10 @@ def install(app: FastAPI, get_db, syncer) -> None:
             raise HTTPException(400, "Пайванд бояд бо https:// сар шавад")
         t = db.now()
         cur = con.execute(
-            "INSERT INTO announcements (title, body, button_text, button_url, audience, created_at, expires_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO announcements (title, body, button_text, button_url, audience, created_at, expires_at, push)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (body.title.strip(), body.body.strip(), body.button_text.strip(), body.button_url.strip(),
-             body.audience, t, t + body.days * 86400))
+             body.audience, t, t + body.days * 86400, int(body.push)))
         return {"id": cur.lastrowid}
 
     @app.post("/admin/api/announcements/{ann_id}/stop")

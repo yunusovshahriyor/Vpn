@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         tj.sipar.vpn.ads.Ads.onAppEntry(this)
+        viewModel.reloadSeenNews()
     }
 
     override fun onStop() {

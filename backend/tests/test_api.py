@@ -507,12 +507,13 @@ def test_announcements_reach_their_audience(env, monkeypatch):
     assert post(title="X", button_text="Купить").status_code == 400            # button needs a link
     assert post(title="X", button_text="B", button_url="ftp://x").status_code == 400
     assert post(title="Технические работы", body="С 2 до 3 ночи").status_code == 200
-    sale = post(title="Скидка 50%", audience="free", button_text="Купить", button_url="https://t.me/x").json()["id"]
+    sale = post(title="Скидка 50%", audience="free", button_text="Купить", button_url="https://t.me/x", push=True).json()["id"]
     post(title="Спасибо!", audience="premium")
     f = client.get("/v1/account", headers=free).json()["announcements"]
     p = client.get("/v1/account", headers=paid).json()["announcements"]
     assert [x["title"] for x in f] == ["Скидка 50%", "Технические работы"]
-    assert f[0] == {"id": sale, "title": "Скидка 50%", "body": "", "button_text": "Купить", "button_url": "https://t.me/x"}
+    assert f[0] == {"id": sale, "title": "Скидка 50%", "body": "", "button_text": "Купить", "button_url": "https://t.me/x", "push": True}
+    assert f[1]["push"] is False
     assert [x["title"] for x in p] == ["Спасибо!", "Технические работы"]
     assert a.post(f"/admin/api/announcements/{sale}/stop", headers=H).status_code == 200
     assert [x["title"] for x in client.get("/v1/account", headers=free).json()["announcements"]] == ["Технические работы"]

@@ -107,6 +107,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             else acc?.announcements.orEmpty().lastOrNull { it.id.toString() !in seen }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** The background check may have shown some as notifications meanwhile. */
+    fun reloadSeenNews() {
+        _seenNews.value = newsPrefs.getStringSet("seen", emptySet()).orEmpty()
+    }
+
     fun markSeen(id: Long) {
         // Keep only ids the server still sends, so the set does not grow forever.
         val live = account.value?.announcements.orEmpty().map { it.id.toString() }.toSet()

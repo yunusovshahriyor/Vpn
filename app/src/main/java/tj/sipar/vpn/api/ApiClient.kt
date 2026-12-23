@@ -22,7 +22,11 @@ data class RemoteServer(
 )
 
 /** A message from the admin panel; the button is optional (both text and link, or neither). */
-data class Announcement(val id: Long, val title: String, val body: String, val buttonText: String, val buttonUrl: String)
+data class Announcement(
+    val id: Long, val title: String, val body: String, val buttonText: String, val buttonUrl: String,
+    /** Also sent to the phone's notifications (checked every few hours). */
+    val push: Boolean = false,
+)
 
 /** The newest app version; versions below [minCode] must update. */
 data class AppUpdate(val code: Int, val name: String, val url: String, val notes: String, val minCode: Int) {
@@ -76,7 +80,7 @@ data class Account(
         .put("currency", currency)
         .put("announcements", org.json.JSONArray(announcements.map {
             JSONObject().put("id", it.id).put("title", it.title).put("body", it.body)
-                .put("button_text", it.buttonText).put("button_url", it.buttonUrl)
+                .put("button_text", it.buttonText).put("button_url", it.buttonUrl).put("push", it.push)
         }))
         .put("update", update?.let {
             JSONObject().put("code", it.code).put("name", it.name).put("url", it.url)
@@ -118,7 +122,7 @@ data class Account(
                 announcements = o.optJSONArray("announcements")?.let { arr ->
                     (0 until arr.length()).map { i ->
                         val a = arr.getJSONObject(i)
-                        Announcement(a.optLong("id"), a.optString("title"), a.optString("body"), a.optString("button_text"), a.optString("button_url"))
+                        Announcement(a.optLong("id"), a.optString("title"), a.optString("body"), a.optString("button_text"), a.optString("button_url"), a.optBoolean("push"))
                     }.filter { it.id > 0 && it.title.isNotBlank() }
                 }.orEmpty(),
                 update = o.optJSONObject("update")?.let {

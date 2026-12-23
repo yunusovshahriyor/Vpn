@@ -126,8 +126,11 @@ def init(con: sqlite3.Connection) -> None:
         audience    TEXT NOT NULL DEFAULT 'all',  -- all | free | premium
         created_at  INTEGER NOT NULL,
         expires_at  INTEGER NOT NULL,
-        active      INTEGER NOT NULL DEFAULT 1
+        active      INTEGER NOT NULL DEFAULT 1,
+        push        INTEGER NOT NULL DEFAULT 0    -- also as a phone notification
     )""")
+    if "push" not in {r["name"] for r in con.execute("PRAGMA table_info(announcements)")}:
+        con.execute("ALTER TABLE announcements ADD COLUMN push INTEGER NOT NULL DEFAULT 0")
 
 
 def get_setting(con, key: str, default: str = "") -> str:
@@ -235,7 +238,7 @@ def announcements_for(con, premium: bool, t: int) -> list[dict]:
         "SELECT * FROM announcements WHERE active = 1 AND expires_at > ? AND audience IN ('all', ?)"
         " ORDER BY id DESC LIMIT 3", (t, "premium" if premium else "free")).fetchall()
     return [{"id": r["id"], "title": r["title"], "body": r["body"],
-             "button_text": r["button_text"], "button_url": r["button_url"]} for r in rows]
+             "button_text": r["button_text"], "button_url": r["button_url"], "push": bool(r["push"])} for r in rows]
 
 
 def add_bonus(con, user_id: int, days: int, note: str, source: str) -> int:

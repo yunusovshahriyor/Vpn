@@ -52,6 +52,8 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: v
 input, select, textarea { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
   padding: 12px 14px; font: inherit; outline: none; }
 input:focus, textarea:focus { border-color: var(--violet); }
+label.check { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--text); cursor: pointer; }
+label.check input { width: 20px; height: 20px; margin: 0; padding: 0; flex: none; accent-color: var(--green, #2ee6a6); }
 label { display: block; color: var(--dim); font-size: 13px; margin: 10px 2px 6px; }
 button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer;
   background: var(--card2); color: var(--text); }
@@ -417,13 +419,14 @@ async function pageNews() {
   const btnUrl = h('input', { type: 'url', placeholder: 'https://t.me/…' });
   const audience = h('select', {}, Object.entries(AUDIENCE).map(([k, v]) => h('option', { value: k }, v)));
   const days = h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '365', value: '7' });
+  const push = h('input', { type: 'checkbox', checked: true });
   const field = (label, el) => h('div', {}, h('label', {}, label), el);
   const row = a => h('div', { class: 'card' }, h('div', { class: 'grow' },
     h('div', { class: 'row' },
       h('b', { class: 'grow' }, a.title),
       h('span', { class: 'badge' + (a.running ? ' premium' : '') }, a.running ? 'Фаъол' : 'Хомӯш')),
     a.body ? h('div', { class: 'muted' }, a.body) : '',
-    h('div', { class: 'muted' }, AUDIENCE[a.audience] + ' · то ' + fmtDate(a.expires_at) + (a.button_text ? ' · тугма: ' + a.button_text : '')),
+    h('div', { class: 'muted' }, AUDIENCE[a.audience] + ' · то ' + fmtDate(a.expires_at) + (a.button_text ? ' · тугма: ' + a.button_text : '') + (a.push ? ' · 🔔 уведомление' : '')),
     a.running ? h('div', { class: 'btns2' }, h('span'), h('button', { class: 'ghost', onclick: async () => {
       if (!confirm('Ин эълонро хомӯш кунем?')) return;
       try { await api(`/announcements/${a.id}/stop`, {}); toast('Хомӯш шуд'); pageNews(); } catch (e) { fail(e); }
@@ -431,16 +434,17 @@ async function pageNews() {
   layout('#/news',
     h('h1', {}, 'Эълонҳо'),
     h('div', { class: 'card' },
-      h('div', { class: 'muted' }, 'Корбар эълонро як бор, ҳангоми кушодани барнома мебинад.'),
+      h('div', { class: 'muted' }, 'Корбар эълонро як бор мебинад: ҳангоми кушодани барнома ё, агар «уведомление» интихоб шуда бошад, дар уведомленияҳои телефон (дар давоми ~3 соат).'),
       field('Сарлавҳа', title), field('Матн', body),
       h('div', { class: 'grid' }, field('Матни тугма (ихтиёрӣ)', btnText), field('Пайванди тугма', btnUrl)),
       h('div', { class: 'grid' }, field('Ба кӣ', audience), field('Чанд рӯз', days)),
+      h('label', { class: 'check' }, push, ' Ба уведомленияҳои телефон ҳам фиристодан'),
       h('div', { class: 'btns2' }, h('span'), h('button', { class: 'primary', onclick: async () => {
         if (!title.value.trim()) { toast('Сарлавҳаро нависед'); return; }
         if (!confirm(`Эълонро ба «${AUDIENCE[audience.value]}» фиристем?`)) return;
         try {
           await api('/announcements', { title: title.value, body: body.value, button_text: btnText.value, button_url: btnUrl.value,
-                                       audience: audience.value, days: parseInt(days.value || '7', 10) });
+                                       audience: audience.value, days: parseInt(days.value || '7', 10), push: push.checked });
           toast('Фиристода шуд'); pageNews();
         } catch (e) { fail(e); }
       } }, 'Фиристодан'))),

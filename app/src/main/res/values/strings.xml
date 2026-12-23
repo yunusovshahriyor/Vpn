@@ -197,4 +197,5 @@
     <string name="support_write">Write to us</string>
     <string name="support_failed">Not connecting? Write to us</string>
     <string name="support_copied">Your ID is copied: paste it into the message</string>
+    <string name="notif_news_channel">News and offers</string>
 </resources>
