@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A2244"/><stop offset="1" stop-color="#0A0F1F"/>
+    </linearGradient>
+    <linearGradient id="sh" x1="8" y1="4" x2="40" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#2EE6A6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="54" cy="54" r="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C5CFF" stop-opacity=".35"/><stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <circle cx="54" cy="54" r="40" fill="url(#glow)"/>
+  <g transform="translate(54 55) scale(1.45) translate(-24 -25)">
+    <path fill="url(#sh)" d="M24,4L8,10v12c0,11.1 7.68,21.48 16,24 8.32,-2.52 16,-12.9 16,-24V10L24,4z"/>
+    <path fill="#0A0F1F" d="M21,33l-7,-7 2.82,-2.82L21,27.34l10.18,-10.18L34,20l-13,13z"/>
+  </g>
+</svg>
