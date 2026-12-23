@@ -19,7 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Timer
@@ -77,6 +80,7 @@ fun PremiumScreen(
     val scope = rememberCoroutineScope()
     val status = LocalStatusColors.current
     val okText = stringResource(R.string.code_activated)
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -133,13 +137,18 @@ fun PremiumScreen(
             Spacer(Modifier.height(20.dp))
         }
 
+        account?.referral?.let { ref ->
+            InviteCard(ref)
+            Spacer(Modifier.height(20.dp))
+        }
+
         Text(stringResource(R.string.have_code), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = code,
             onValueChange = { code = it.uppercase().take(24); message = null },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("SIPAR-XXXX-XXXX-XXXX") },
+            placeholder = { Text("SIPAR-XXXX-XXXX-XXXX / ABC123") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -151,12 +160,16 @@ fun PremiumScreen(
                 scope.launch {
                     when (val r = onRedeem(code)) {
                         RedeemResult.Success -> { success = true; message = okText; code = "" }
-                        is RedeemResult.Error -> { success = false; message = r.message }
+                        is RedeemResult.Invited -> {
+                            success = true; code = ""
+                            message = res.getQuantityString(R.plurals.invited_ok, r.days, r.days)
+                        }
+                        is RedeemResult.Error -> { success = false; message = redeemError(res, r.message) }
                     }
                     busy = false
                 }
             },
-            enabled = !busy && code.count { it.isLetterOrDigit() } >= 12,
+            enabled = !busy && code.count { it.isLetterOrDigit() } >= 6,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = MaterialTheme.shapes.medium,
         ) {
@@ -226,5 +239,84 @@ private fun Benefit(icon: ImageVector, text: String) {
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Icon(Icons.Rounded.CheckCircle, null, tint = LocalStatusColors.current.protected, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** The backend answers a refused invite code with a short key; show it in the user's language. */
+private fun redeemError(res: android.content.res.Resources, message: String): String = when (message) {
+    "ref_used" -> res.getString(R.string.ref_used)
+    "ref_too_late" -> res.getString(R.string.ref_too_late)
+    "ref_old_phone" -> res.getString(R.string.ref_old_phone)
+    "ref_own" -> res.getString(R.string.ref_own)
+    "ref_not_found", "code not found" -> res.getString(R.string.ref_not_found)
+    else -> message
+}
+
+/** "Invite friends": this user's code, how many joined with it, and a share button. */
+@Composable
+private fun InviteCard(ref: tj.sipar.vpn.api.Referral) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val res = context.resources
+    val accent = LocalStatusColors.current.protected
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.CardGiftcard, null, tint = accent, modifier = Modifier.size(20.dp)) }
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.invite_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (ref.invited > 0) {
+                    Text(
+                        stringResource(R.string.invite_count, ref.invited),
+                        style = MaterialTheme.typography.labelLarge, color = accent,
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                res.getQuantityString(R.plurals.invite_desc, ref.days, ref.days),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.invite_your_code), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        ref.code,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, letterSpacing = androidx.compose.ui.unit.TextUnit(4f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        ),
+                    )
+                }
+                androidx.compose.material3.IconButton(onClick = {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(ref.code))
+                    android.widget.Toast.makeText(context, res.getString(R.string.invite_copied), android.widget.Toast.LENGTH_SHORT).show()
+                }) { Icon(Icons.Rounded.ContentCopy, stringResource(R.string.invite_copy)) }
+            }
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.material3.FilledTonalButton(
+                onClick = {
+                    var text = res.getString(R.string.share_text, ref.code, res.getQuantityString(R.plurals.days_n, ref.days, ref.days))
+                    if (ref.shareUrl.isNotBlank()) text += "\n" + res.getString(R.string.share_download, ref.shareUrl)
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                        .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+                    context.startActivity(android.content.Intent.createChooser(send, null))
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.invite_share))
+            }
+        }
     }
 }

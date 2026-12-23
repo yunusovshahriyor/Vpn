@@ -112,9 +112,63 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
             "email": user["email"] or "",
             "google_enabled": bool(google_auth.client_ids()),
             "servers": servers,
+            "referral": referral(con, user, t),
             "buy_url": config.BUY_URL,
             "support_url": config.SUPPORT_URL,
         }
+
+    def referral(con, user, t: int) -> dict | None:
+        if config.REFERRAL_DAYS <= 0:
+            return None
+        invited = con.execute("SELECT COUNT(*) FROM users WHERE referred_by = ?", (user["id"],)).fetchone()[0]
+        return {
+            "code": db.ensure_ref_code(con, user["id"]),
+            "invited": invited,
+            "days": config.REFERRAL_DAYS,
+            "can_enter": ref_eligible(con, user, t) is None,
+            "share_url": config.SHARE_URL,
+        }
+
+    def ref_eligible(con, user, t: int) -> str | None:
+        """Why this user may not enter a friend's code, or None. Only a new phone, soon after
+        install, once: otherwise old users would just swap codes with each other."""
+        if user["referred_by"] is not None:
+            return "ref_used"
+        if t - user["created_at"] > config.REFERRAL_WINDOW_DAYS * 86400:
+            return "ref_too_late"
+        seen = con.execute("SELECT first_seen FROM seen_devices WHERE device_id = ?", (user["device_id"],)).fetchone()
+        if seen is not None and seen["first_seen"] < user["created_at"]:
+            return "ref_old_phone"  # this phone had an account before
+        return None
+
+    def apply_referral(con, user, code: str) -> dict:
+        t = db.now()
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            fresh = con.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+            why = ref_eligible(con, fresh, t)
+            if why:
+                raise HTTPException(409, why)
+            inviter = con.execute("SELECT * FROM users WHERE ref_code = ?", (code,)).fetchone()
+            if inviter is None:
+                raise HTTPException(404, "ref_not_found")
+            if inviter["id"] == fresh["id"]:
+                raise HTTPException(409, "ref_own")
+            days = config.REFERRAL_DAYS
+            con.execute("UPDATE users SET referred_by = ?, referred_at = ? WHERE id = ?", (inviter["id"], t, fresh["id"]))
+            db.add_bonus(con, fresh["id"], days, f"invited by #{inviter['id']}", "referral")
+            rewarded = con.execute("SELECT COUNT(*) FROM payments WHERE user_id = ? AND source = 'referral'"
+                                   " AND note LIKE 'invited #%'", (inviter["id"],)).fetchone()[0]
+            if not inviter["banned"] and rewarded < config.REFERRAL_MAX:
+                db.add_bonus(con, inviter["id"], days, f"invited #{fresh['id']}", "referral")
+            con.execute("COMMIT")
+        except BaseException:
+            con.execute("ROLLBACK")
+            raise
+        syncer.kick()
+        out = account(con, con.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone())
+        out["redeemed"] = {"kind": "referral", "days": days}
+        return out
 
     class RegisterIn(BaseModel):
         device_id: str = Field(min_length=8, max_length=128)
@@ -123,7 +177,7 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
         id_token: str = Field(min_length=20, max_length=4096)
 
     class RedeemIn(BaseModel):
-        code: str = Field(min_length=12, max_length=40)
+        code: str = Field(min_length=4, max_length=40)
 
     admin.install(app, get_db, syncer)
 
@@ -214,6 +268,10 @@ def create_app(db_path: str | None = None, syncer: Syncer | None = None, run_syn
         if not redeem_limit.allow(str(user["id"])):
             raise HTTPException(429, "too many attempts, try later")
         code = db.normalize_code(body.code)
+        if not code:
+            ref = db.normalize_ref_code(body.code)
+            if ref and config.REFERRAL_DAYS > 0:
+                return apply_referral(con, user, ref)
         con.execute("BEGIN IMMEDIATE")
         try:
             row = con.execute("SELECT * FROM codes WHERE code = ?", (code,)).fetchone() if code else None

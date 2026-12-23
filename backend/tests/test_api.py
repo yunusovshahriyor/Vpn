@@ -380,3 +380,76 @@ def test_google_carries_paid_time_and_refuses_second_account(env, google, monkey
 
     h = {"Authorization": f"Bearer {token}"}
     assert gsign(client, h, gtoken("sub-B")).status_code == 409          # one Google account per phone
+
+
+def test_referral_rewards_both_once(env, monkeypatch):
+    client, syncer, agent, path = env
+    alice = register(client, "alice-phone")
+    me = client.get("/v1/account", headers=alice).json()
+    ref = me["referral"]
+    assert len(ref["code"]) == 6 and ref["invited"] == 0 and ref["days"] == 3 and ref["can_enter"] is True
+    assert client.get("/v1/account", headers=alice).json()["referral"]["code"] == ref["code"]  # stable
+
+    # Own code is refused.
+    r = client.post("/v1/redeem", json={"code": ref["code"]}, headers=alice)
+    assert r.status_code == 409 and r.json()["detail"] == "ref_own"
+    assert client.post("/v1/redeem", json={"code": "ZZZZZZ"}, headers=alice).json()["detail"] == "ref_not_found"
+
+    bob = register(client, "bob-phone")
+    r = client.post("/v1/redeem", json={"code": ref["code"].lower()}, headers=bob)
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["redeemed"] == {"kind": "referral", "days": 3}
+    assert b["plan"] == "premium" and b["referral"]["can_enter"] is False
+    t = int(__import__("time").time())
+    assert 3 * 86400 - 60 < b["premium_until"] - t <= 3 * 86400
+    a = client.get("/v1/account", headers=alice).json()
+    assert a["plan"] == "premium" and a["referral"]["invited"] == 1
+
+    # Only once per user, and not with a second code.
+    carol = register(client, "carol-phone")
+    carol_code = client.get("/v1/account", headers=carol).json()["referral"]["code"]
+    r = client.post("/v1/redeem", json={"code": carol_code}, headers=bob)
+    assert r.status_code == 409 and r.json()["detail"] == "ref_used"
+    # Reinstall keeps the account, so the code cannot be entered again either.
+    bob = register(client, "bob-phone")
+    assert client.post("/v1/redeem", json={"code": carol_code}, headers=bob).json()["detail"] == "ref_used"
+
+
+def test_referral_only_for_new_installs(env, monkeypatch):
+    client, syncer, agent, path = env
+    alice = register(client, "alice-phone")
+    code = client.get("/v1/account", headers=alice).json()["referral"]["code"]
+    old = register(client, "old-phone")
+    con = db.connect(path)
+    con.execute("UPDATE users SET created_at = created_at - 8 * 86400 WHERE device_id = 'old-phone'")
+    acc = client.get("/v1/account", headers=old).json()
+    assert acc["referral"]["can_enter"] is False
+    assert client.post("/v1/redeem", json={"code": code}, headers=old).json()["detail"] == "ref_too_late"
+
+
+def test_referral_keeps_trial_and_caps_inviter(env, monkeypatch):
+    client, syncer, agent, path = env
+    monkeypatch.setattr("app.config.TRIAL_DAYS", 7)
+    monkeypatch.setattr("app.config.REFERRAL_MAX", 1)
+    alice = register(client, "alice-phone")
+    a0 = client.get("/v1/account", headers=alice).json()
+    code = a0["referral"]["code"]
+    bob = register(client, "bob-phone")
+    b = client.post("/v1/redeem", json={"code": code}, headers=bob).json()
+    assert b["trial"] is True  # 7 + 3 days, still the free trial
+    a1 = client.get("/v1/account", headers=alice).json()
+    assert a1["trial"] is True and a1["premium_until"] == a0["premium_until"] + 3 * 86400
+    # Over the cap the friend still gets the days, the inviter no more.
+    carol = register(client, "carol-phone")
+    assert client.post("/v1/redeem", json={"code": code}, headers=carol).status_code == 200
+    a2 = client.get("/v1/account", headers=alice).json()
+    assert a2["premium_until"] == a1["premium_until"] and a2["referral"]["invited"] == 2
+
+
+def test_referral_off(env, monkeypatch):
+    client, syncer, agent, path = env
+    monkeypatch.setattr("app.config.REFERRAL_DAYS", 0)
+    h = register(client)
+    assert client.get("/v1/account", headers=h).json()["referral"] is None
+    assert client.post("/v1/redeem", json={"code": "ABCDEF"}, headers=h).status_code == 404

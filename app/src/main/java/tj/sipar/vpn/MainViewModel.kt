@@ -35,6 +35,8 @@ import tj.sipar.vpn.xray.XrayCore
 
 sealed interface RedeemResult {
     data object Success : RedeemResult
+    /** A friend's invite code was accepted: both got [days] of Premium. */
+    data class Invited(val days: Int) : RedeemResult
     data class Error(val message: String) : RedeemResult
 }
 
@@ -143,9 +145,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun redeem(code: String): RedeemResult = try {
-        accounts.redeem(code.trim())
+        val acc = accounts.redeem(code.trim())
         pingAll()
-        RedeemResult.Success
+        if (acc.redeemedReferralDays > 0) RedeemResult.Invited(acc.redeemedReferralDays) else RedeemResult.Success
     } catch (e: ApiException) {
         RedeemResult.Error(e.message ?: "Error ${e.status}")
     } catch (e: Exception) {

@@ -77,7 +77,6 @@
     <string name="benefit_support">Приоритетная поддержка</string>
     <string name="buy_premium">Купить Премиум</string>
     <string name="extend_premium">Продлить Премиум</string>
-    <string name="have_code">Есть код активации?</string>
     <string name="activate">Активировать</string>
     <string name="code_activated">Премиум активирован!</string>
     <string name="your_id">Ваш ID: #%1$d</string>
@@ -113,4 +112,36 @@
     <string name="bonus_added">Добавлен +1 час</string>
     <string name="notif_warn_title">VPN отключится через 5 минут</string>
     <string name="notif_warn_text">Откройте приложение и посмотрите короткую рекламу, чтобы получить +1 час. В Премиум нет ограничения по времени.</string>
+    <string name="have_code">Код активации или приглашения</string>
+    <string name="invite_title">Пригласите друзей</string>
+    <string name="invite_your_code">Ваш код</string>
+    <string name="invite_count">Приглашено: %1$d</string>
+    <string name="invite_share">Поделиться</string>
+    <string name="invite_copy">Копировать</string>
+    <string name="invite_copied">Код скопирован</string>
+    <string name="share_download">Скачать: %1$s</string>
+    <string name="ref_used">Вы уже использовали код друга.</string>
+    <string name="ref_too_late">Код друга можно ввести только в первые дни после установки.</string>
+    <string name="ref_old_phone">Код друга работает только на новом телефоне.</string>
+    <string name="ref_own">Это ваш собственный код. Отправьте его другу.</string>
+    <string name="ref_not_found">Код не найден. Проверьте его и попробуйте снова.</string>
+    <string name="share_text">Пользуюсь Sipar VPN — Instagram и YouTube работают без ограничений.\nВведи мой код %1$s в разделе «Премиум», и мы оба получим %2$s Премиум бесплатно.</string>
+    <plurals name="days_n">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <plurals name="invite_desc">
+        <item quantity="one">Друг вводит ваш код в разделе «Премиум» — и вы оба получаете %d день Премиум.</item>
+        <item quantity="few">Друг вводит ваш код в разделе «Премиум» — и вы оба получаете %d дня Премиум.</item>
+        <item quantity="many">Друг вводит ваш код в разделе «Премиум» — и вы оба получаете %d дней Премиум.</item>
+        <item quantity="other">Друг вводит ваш код в разделе «Премиум» — и вы оба получаете %d дня Премиум.</item>
+    </plurals>
+    <plurals name="invited_ok">
+        <item quantity="one">Код принят! Вы и ваш друг получили %d день Премиум.</item>
+        <item quantity="few">Код принят! Вы и ваш друг получили %d дня Премиум.</item>
+        <item quantity="many">Код принят! Вы и ваш друг получили %d дней Премиум.</item>
+        <item quantity="other">Код принят! Вы и ваш друг получили %d дня Премиум.</item>
+    </plurals>
 </resources>

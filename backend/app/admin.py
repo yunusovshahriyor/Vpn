@@ -41,6 +41,8 @@ def _user(u, t: int) -> dict:
         "premium_until": u["premium_until"] if u["premium_until"] > t else 0,
         "trial": db.is_trial(u, t),
         "email": u["email"] or "",
+        "ref_code": u["ref_code"] or "",
+        "referred_by": u["referred_by"],
         "banned": bool(u["banned"]),
         "note": u["note"],
     }
@@ -220,7 +222,8 @@ def install(app: FastAPI, get_db, syncer) -> None:
     def user_detail(con, user_id: int) -> dict:
         u = load_user(con, user_id)
         pays = con.execute("SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT 100", (user_id,)).fetchall()
-        return {**_user(u, db.now()), "payments": [dict(p) for p in pays]}
+        invited = con.execute("SELECT COUNT(*) FROM users WHERE referred_by = ?", (user_id,)).fetchone()[0]
+        return {**_user(u, db.now()), "invited": invited, "payments": [dict(p) for p in pays]}
 
     @app.get("/admin/api/users/{user_id}")
     def user(user_id: int, _=Depends(admin), con=Depends(get_db)):

@@ -198,4 +198,14 @@ class DesignScreenshotTest {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
         snap { PremiumScreen(freeAccount, {}, { RedeemResult.Success }) }
     }
+
+    @Test fun premium_invite_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru", screenHeight = 3000))
+        snap {
+            PremiumScreen(
+                freeAccount.copy(referral = tj.sipar.vpn.api.Referral("K7Q3MX", invited = 2, days = 3, canEnter = true, shareUrl = "")),
+                {}, { RedeemResult.Success },
+            )
+        }
+    }
 }

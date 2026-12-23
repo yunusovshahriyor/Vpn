@@ -21,6 +21,15 @@ data class RemoteServer(
     val link: String?,
 )
 
+/** This user's invite code; [canEnter]: they may still enter a friend's code themselves. */
+data class Referral(
+    val code: String,
+    val invited: Int,
+    val days: Int,
+    val canEnter: Boolean,
+    val shareUrl: String,
+)
+
 data class Account(
     val userId: Long,
     val plan: String,
@@ -34,6 +43,10 @@ data class Account(
     val email: String = "",
     /** The backend accepts Google sign-in. */
     val googleEnabled: Boolean = false,
+    /** Invite a friend; null when the backend has invites off. */
+    val referral: Referral? = null,
+    /** Only on a /v1/redeem answer: a friend's code was accepted, worth this many days. Not stored. */
+    val redeemedReferralDays: Int = 0,
 ) {
     val isPremium: Boolean get() = plan == "premium"
 
@@ -41,6 +54,10 @@ data class Account(
         .put("user_id", userId).put("plan", plan).put("premium_until", premiumUntil)
         .put("buy_url", buyUrl).put("support_url", supportUrl).put("trial", trial)
         .put("email", email).put("google_enabled", googleEnabled)
+        .put("referral", referral?.let {
+            JSONObject().put("code", it.code).put("invited", it.invited).put("days", it.days)
+                .put("can_enter", it.canEnter).put("share_url", it.shareUrl)
+        } ?: JSONObject.NULL)
         .put("servers", org.json.JSONArray(servers.map {
             JSONObject().put("id", it.id).put("name", it.name).put("country", it.country)
                 .put("tier", it.tier).put("locked", it.locked).put("link", it.link ?: JSONObject.NULL)
@@ -59,6 +76,14 @@ data class Account(
                 trial = o.optBoolean("trial"),
                 email = o.optString("email"),
                 googleEnabled = o.optBoolean("google_enabled"),
+                referral = o.optJSONObject("referral")?.let {
+                    Referral(
+                        code = it.optString("code"), invited = it.optInt("invited"), days = it.optInt("days"),
+                        canEnter = it.optBoolean("can_enter"), shareUrl = it.optString("share_url"),
+                    )
+                }?.takeIf { it.code.isNotBlank() },
+                redeemedReferralDays = o.optJSONObject("redeemed")
+                    ?.takeIf { it.optString("kind") == "referral" }?.optInt("days") ?: 0,
                 servers = (0 until arr.length()).map { i ->
                     val s = arr.getJSONObject(i)
                     RemoteServer(

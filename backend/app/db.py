@@ -97,6 +97,9 @@ MIGRATIONS = [
     ("users", "trial_until", "INTEGER NOT NULL DEFAULT 0"),
     ("users", "google_sub", "TEXT"),                         # optional Google account (its stable id)
     ("users", "email", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "ref_code", "TEXT"),                           # this user's invite code
+    ("users", "referred_by", "INTEGER"),                     # who invited them (users.id)
+    ("users", "referred_at", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 
@@ -107,6 +110,8 @@ def init(con: sqlite3.Connection) -> None:
         if column not in have:
             con.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
     con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub) WHERE google_sub IS NOT NULL")
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_ref_code ON users(ref_code) WHERE ref_code IS NOT NULL")
+    con.execute("CREATE INDEX IF NOT EXISTS users_referred_by ON users(referred_by)")
     # Every phone that ever registered. A phone gets the welcome trial only once, even
     # after its account moved to another phone by Google sign-in.
     con.execute("CREATE TABLE IF NOT EXISTS seen_devices (device_id TEXT PRIMARY KEY, first_seen INTEGER NOT NULL)")
@@ -153,6 +158,35 @@ def grant_premium(con, user_id: int, days: int, amount: int = 0, note: str = "",
     con.execute("INSERT INTO payments (user_id, days, amount, note, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (user_id, days, max(0, amount), note, source, t))
     return until
+
+
+def add_bonus(con, user_id: int, days: int, note: str, source: str) -> int:
+    """Free Premium days (invites). A user still on the welcome trial stays "trial" (the trial
+    just gets longer), so the admin panel does not count them as a paying Premium user."""
+    t = now()
+    u = con.execute("SELECT premium_until, trial_until FROM users WHERE id = ?", (user_id,)).fetchone()
+    until = grant_premium(con, user_id, days, 0, note, source)
+    if is_trial(u, t):
+        con.execute("UPDATE users SET trial_until = ? WHERE id = ?", (until, user_id))
+    return until
+
+
+def ensure_ref_code(con, user_id: int) -> str:
+    row = con.execute("SELECT ref_code FROM users WHERE id = ?", (user_id,)).fetchone()
+    if row["ref_code"]:
+        return row["ref_code"]
+    while True:
+        code = "".join(secrets.choice(_ALPHABET) for _ in range(6))
+        try:
+            con.execute("UPDATE users SET ref_code = ? WHERE id = ?", (code, user_id))
+            return code
+        except sqlite3.IntegrityError:
+            continue  # taken: 32^6 codes, so this is rare
+
+
+def normalize_ref_code(code: str) -> str:
+    c = "".join(ch for ch in code.upper() if ch.isalnum())
+    return c if len(c) == 6 else ""
 
 
 def is_trial(user, t: int) -> bool:

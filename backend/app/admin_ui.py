@@ -303,6 +303,8 @@ async function pageUser(id) {
       h('div', { class: 'kv' }, h('span', {}, 'Охирин бор'), h('span', {}, ago(u.last_seen))),
       h('div', { class: 'kv' }, h('span', {}, 'Сабт шудааст'), h('span', {}, fmtDate(u.created_at))),
       h('div', { class: 'kv' }, h('span', {}, 'Google'), h('span', {}, u.email || '—')),
+      h('div', { class: 'kv' }, h('span', {}, 'Коди даъват'), h('span', {}, (u.ref_code || '—') + ' · даъват кард: ' + (u.invited || 0))),
+      h('div', { class: 'kv' }, h('span', {}, 'Даъват шуд аз'), h('span', {}, u.referred_by ? '#' + u.referred_by : '—')),
     ),
     h('h2', {}, 'Додани премиум'),
     h('div', { class: 'card' },

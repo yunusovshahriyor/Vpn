@@ -77,7 +77,6 @@
     <string name="benefit_support">Priority support</string>
     <string name="buy_premium">Get Premium</string>
     <string name="extend_premium">Extend Premium</string>
-    <string name="have_code">Have an activation code?</string>
     <string name="activate">Activate</string>
     <string name="code_activated">Premium activated!</string>
     <string name="your_id">Your ID: #%1$d</string>
@@ -113,4 +112,30 @@
     <string name="bonus_added">+1 hour added</string>
     <string name="notif_warn_title">VPN turns off in 5 minutes</string>
     <string name="notif_warn_text">Open the app and watch a short ad to get +1 hour. Premium has no time limit.</string>
+    <string name="have_code">Activation or invite code</string>
+    <string name="invite_title">Invite friends</string>
+    <string name="invite_your_code">Your code</string>
+    <string name="invite_count">Invited: %1$d</string>
+    <string name="invite_share">Share</string>
+    <string name="invite_copy">Copy</string>
+    <string name="invite_copied">Code copied</string>
+    <string name="share_download">Download: %1$s</string>
+    <string name="ref_used">You have already used a friend\'s code.</string>
+    <string name="ref_too_late">A friend\'s code can only be entered in the first days after installing.</string>
+    <string name="ref_old_phone">A friend\'s code only works on a new phone.</string>
+    <string name="ref_own">This is your own code. Send it to a friend.</string>
+    <string name="ref_not_found">Code not found. Check it and try again.</string>
+    <string name="share_text">I use Sipar VPN: Instagram and YouTube work without limits.\nEnter my code %1$s in the Premium tab and we both get %2$s of Premium for free.</string>
+    <plurals name="days_n">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="invite_desc">
+        <item quantity="one">A friend enters your code in the Premium tab, and you both get %d day of Premium.</item>
+        <item quantity="other">A friend enters your code in the Premium tab, and you both get %d days of Premium.</item>
+    </plurals>
+    <plurals name="invited_ok">
+        <item quantity="one">Code accepted! You and your friend got %d day of Premium.</item>
+        <item quantity="other">Code accepted! You and your friend got %d days of Premium.</item>
+    </plurals>
 </resources>

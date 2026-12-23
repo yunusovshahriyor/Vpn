@@ -17,3 +17,9 @@ SUPPORT_URL = os.environ.get("SIPAR_SUPPORT_URL", "")
 # OAuth "Web application" client ID(s) from Google Cloud, comma separated; empty = Google sign-in off.
 GOOGLE_CLIENT_ID = os.environ.get("SIPAR_GOOGLE_CLIENT_ID", "")
 TRIAL_DAYS = _int("SIPAR_TRIAL_DAYS", 7)                 # free premium for a new device; 0 = off
+# Invite a friend: both get this much Premium; 0 = invites off.
+REFERRAL_DAYS = _int("SIPAR_REFERRAL_DAYS", 3)
+REFERRAL_WINDOW_DAYS = _int("SIPAR_REFERRAL_WINDOW_DAYS", 7)  # a friend's code is accepted this long after install
+REFERRAL_MAX = _int("SIPAR_REFERRAL_MAX", 50)            # rewarded invites per inviter (the friend is always rewarded)
+# Download link put into the invite text (e.g. your Telegram channel); empty = text without a link.
+SHARE_URL = os.environ.get("SIPAR_SHARE_URL", "")

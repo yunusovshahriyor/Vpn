@@ -32,4 +32,18 @@ class AccountParseTest {
         // Older backend without the field: not a trial.
         assertEquals(false, Account.fromJson("""{"user_id":1,"plan":"premium","premium_until":1,"servers":[]}""").trial)
     }
+
+    @org.junit.Test fun parsesReferral() {
+        val a = tj.sipar.vpn.api.Account.parse(org.json.JSONObject(
+            """{"user_id":7,"plan":"premium","premium_until":1,"servers":[],
+               "referral":{"code":"K7Q3MX","invited":2,"days":3,"can_enter":false,"share_url":"https://t.me/x"},
+               "redeemed":{"kind":"referral","days":3}}"""
+        ))
+        org.junit.Assert.assertEquals(tj.sipar.vpn.api.Referral("K7Q3MX", 2, 3, false, "https://t.me/x"), a.referral)
+        org.junit.Assert.assertEquals(3, a.redeemedReferralDays)
+        val back = tj.sipar.vpn.api.Account.fromJson(a.toJson())
+        org.junit.Assert.assertEquals(a.referral, back.referral)
+        org.junit.Assert.assertEquals(0, back.redeemedReferralDays) // a one-off answer, not stored
+        org.junit.Assert.assertNull(tj.sipar.vpn.api.Account.parse(org.json.JSONObject("""{"referral":null}""")).referral)
+    }
 }
