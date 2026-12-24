@@ -573,3 +573,18 @@ def test_privacy_page_and_erase(env, monkeypatch):
     # Same phone again: a fresh account, but no second trial.
     acc = client.get("/v1/account", headers=register(client, "phone-xx-1234")).json()
     assert acc["plan"] == "free"
+
+
+def test_terms_page(env, tmp_path):
+    client = env[0]
+    r = client.get("/terms")
+    assert r.status_code == 200 and "Условия использования" in r.text and 'id=refund' in r.text
+    assert 'href="/privacy"' in r.text and "default-src 'none'" in r.headers["content-security-policy"]
+    en = client.get("/terms?lang=en").text
+    assert "Terms of Use" in en and 'href="/privacy?lang=en"' in en
+    assert "Шартҳои истифода" in client.get("/terms?lang=tg").text
+    from app import privacy, terms
+    privacy.write_static(str(tmp_path / "terms"), "https://t.me/x", terms.TEXT, terms.UPDATED, privacy_url="../privacy/")
+    page = (tmp_path / "terms" / "en.html").read_text()
+    assert 'href="../privacy/en.html"' in page and 'href="index.html"' in page and "https://t.me/x" in page
+    assert 'href="../privacy/"' in (tmp_path / "terms" / "index.html").read_text()

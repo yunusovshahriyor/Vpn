@@ -15,7 +15,7 @@ ENV=/etc/sipar/backend.env
 PORT=8443
 BUY_URL=""
 SUPPORT_URL=""
-FILES="requirements.txt app/__init__.py app/config.py app/db.py app/links.py app/sync.py app/main.py app/cli.py app/admin.py app/admin_ui.py app/google_auth.py app/privacy.py app/bot.py"
+FILES="requirements.txt app/__init__.py app/config.py app/db.py app/links.py app/sync.py app/main.py app/cli.py app/admin.py app/admin_ui.py app/google_auth.py app/privacy.py app/terms.py app/bot.py"
 
 die() { echo "Error: $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "run as root (sudo)"

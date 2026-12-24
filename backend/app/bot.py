@@ -96,7 +96,8 @@ class Bot:
         if txt.startswith("/terms"):
             await self.api("sendMessage", chat_id=chat, text=(
                 "Премиум Sipar VPN — доступ к функциям Премиум в приложении на выбранный срок. Оплата Telegram Stars. "
-                "Если Премиум не включился — напишите в поддержку, мы включим его или вернём звёзды.\n" + self.support_line(con)))
+                "Если Премиум не включился — напишите в поддержку, мы включим его или вернём звёзды.\n"
+                "Полные условия: https://yunusovshahriyor.github.io/Vpn/terms/\n" + self.support_line(con)))
             return
         user_id, days = None, None
         if txt.startswith("/start"):

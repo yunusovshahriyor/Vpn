@@ -154,6 +154,11 @@ https://yunusovshahriyor.github.io/Vpn/privacy/
 ```
 Ин пайванд баъд аз фаъол кардани GitHub Pages кор мекунад (§8). Пайванди `https://5.255.125.199:8443/privacy` сертификати худимзо дорад ва Google метавонад онро рад кунад.
 
+### Условия использования (Terms of use URL, «Статус продавца»)
+```
+https://yunusovshahriyor.github.io/Vpn/terms/
+```
+
 ### App access
 **«All or some functionality is restricted»** → Add instructions:
 - **Name:** `Premium features`
