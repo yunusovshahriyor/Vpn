@@ -374,4 +374,52 @@ class DesignScreenshotTest {
             )
         }
     }
+
+    // ---- Google Play listing screenshots (framed by docs/play/make_graphics.js) ----
+    private fun storeLocale(lang: String) =
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = lang))
+
+    private val storeAccount = freeAccount.copy(
+        plans = listOf(
+            tj.sipar.vpn.api.Plan(30, 99, 99, 0, false, 71),
+            tj.sipar.vpn.api.Plan(90, 249, 83, 16, false, 178),
+            tj.sipar.vpn.api.Plan(365, 799, 66, 34, true, 571),
+        ),
+    )
+
+    private fun storeHome() = snap {
+        HomeScreen(
+            VpnState.Connected(server.name, System.currentTimeMillis() - 754_000),
+            Traffic(downBytesPerSec = 2_457_600, upBytesPerSec = 318_000), server, false, {}, {}, {},
+            showLocation = false,
+        )
+    }
+
+    private fun storeApps() = snap {
+        val apps = listOf("Instagram", "YouTube", "Telegram", "WhatsApp", "Chrome", "Discord", "Spotify", "Netflix")
+            .map { tj.sipar.vpn.ui.apps.AppEntry("pkg." + it.hashCode(), it, null) }
+        tj.sipar.vpn.ui.apps.AppsScreen(tj.sipar.vpn.data.SplitMode.ONLY, apps.take(3).map { it.pkg }.toSet(), apps, { _, _ -> }, {})
+    }
+
+    private fun storePremium(lang: String) {
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag(lang))
+        try { snap { PremiumScreen(storeAccount, {}, { RedeemResult.Success }) } } finally { java.util.Locale.setDefault(before) }
+    }
+
+    private fun storeSettings(lang: String) = snap {
+        SettingsScreen(
+            AppSettings(splitMode = tj.sipar.vpn.data.SplitMode.ONLY, splitApps = setOf("a", "b", "c"), connectOnBoot = true, autoConnect = true),
+            "1.0.0", "", {}, {}, {}, {}, language = lang, onLanguage = {}, onSplit = {}, onConnectOnBoot = {}, onSupport = {},
+        )
+    }
+
+    @Test fun store_1_home_ru() { storeLocale("ru"); storeHome() }
+    @Test fun store_2_apps_ru() { storeLocale("ru"); storeApps() }
+    @Test fun store_3_premium_ru() { storeLocale("ru"); storePremium("ru") }
+    @Test fun store_4_settings_ru() { storeLocale("ru"); storeSettings("ru") }
+    @Test fun store_1_home_en() { storeLocale("en"); storeHome() }
+    @Test fun store_2_apps_en() { storeLocale("en"); storeApps() }
+    @Test fun store_3_premium_en() { storeLocale("en"); storePremium("en") }
+    @Test fun store_4_settings_en() { storeLocale("en"); storeSettings("en") }
 }

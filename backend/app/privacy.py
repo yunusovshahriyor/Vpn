@@ -230,7 +230,7 @@ section:target { background: #131a33; border-radius: 12px; padding: 4px 14px; ma
 """
 
 
-def render(lang: str, support_url: str) -> str:
+def render(lang: str, support_url: str, href=lambda k: f"?lang={k}") -> str:
     t = TEXT.get(lang) or TEXT["ru"]
     lang = lang if lang in TEXT else "ru"
     if support_url:
@@ -240,7 +240,7 @@ def render(lang: str, support_url: str) -> str:
     else:
         contact = contact_block = t["contact_none"]
     langs = "".join(
-        f'<a href="?lang={k}"{" class=on" if k == lang else ""}>{n}</a>'
+        f'<a href="{href(k)}"{" class=on" if k == lang else ""}>{n}</a>'
         for k, n in (("ru", "Русский"), ("en", "English"), ("tg", "Тоҷикӣ")))
     body = "".join(
         f'<section{f" id={a}" if a else ""}><h2>{title}</h2>'
@@ -251,6 +251,22 @@ def render(lang: str, support_url: str) -> str:
             f'<title>{t["title"]}</title><style>{CSS}</style></head><body><main>'
             f'<nav class="langs">{langs}</nav><h1>{t["title"]}</h1>'
             f'<div class="muted">{t["updated"]}: {UPDATED[lang]}</div>{body}</main></body></html>')
+
+
+def write_static(out_dir: str, support_url: str) -> None:
+    """The same page as files for a static host (GitHub Pages): index.html (ru), en.html, tg.html."""
+    import pathlib
+    names = {"ru": "index.html", "en": "en.html", "tg": "tg.html"}
+    d = pathlib.Path(out_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    for lang, name in names.items():
+        (d / name).write_text(render(lang, support_url, href=lambda k: names[k]), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    # python -m app.privacy <out_dir> <support_url>
+    import sys
+    write_static(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "")
 
 
 def install(app: FastAPI, get_db) -> None:
