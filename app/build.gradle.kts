@@ -23,14 +23,14 @@ fun siparProp(name: String): String =
 
 android {
     namespace = "tj.sipar.vpn"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "tj.sipar.vpn"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 16
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = 17
+        versionName = "1.0.1"
         buildConfigField("String", "API_URL", "\"${siparProp("sipar.apiUrl").trimEnd('/')}\"")
         buildConfigField("String", "API_PIN", "\"${siparProp("sipar.apiPin")}\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${siparProp("sipar.googleClientId")}\"")
@@ -116,4 +116,28 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.json)
+}
+
+// Paparazzi 1.3.5's layoutlib knows Android 35 at most: the screenshot tests render with the
+// android-35 platform while the app itself compiles against and targets 36 (Google Play requirement).
+tasks.matching { it.name.startsWith("preparePaparazzi") && it.name.endsWith("Resources") }.configureEach {
+    doLast {
+        outputs.files.files.filter { it.name == "resources.json" }.forEach { f ->
+            f.writeText(f.readText().replace(Regex("\"targetSdkVersion\"\\s*:\\s*\"36\""), "\"targetSdkVersion\": \"35\""))
+        }
+    }
+}
+tasks.withType<Test>().configureEach {
+    doFirst {
+        // swap AGP's mockable android.jar (API 36) for one made from the android-35 platform
+        val platform35 = android.sdkDirectory.resolve("platforms/android-35/android.jar")
+        val mockable35 = layout.buildDirectory.file("paparazzi-android-35/android.jar").get().asFile
+        if (platform35.exists()) {
+            if (!mockable35.exists()) {
+                mockable35.parentFile.mkdirs()
+                com.android.builder.testing.MockableJarGenerator(false).createMockableJar(platform35, mockable35)
+            }
+            classpath = files(classpath.files.map { if (it.name == "android.jar") mockable35 else it })
+        }
+    }
 }
