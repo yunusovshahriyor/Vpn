@@ -1,0 +1,90 @@
+===== Русский (ru-RU) =====
+
+Название приложения / App name:
+Sipar VPN: быстрый и надёжный
+
+Краткое описание / Short description:
+Быстрый VPN в одно касание: шифрование, без регистрации и без журналов.
+
+Полное описание / Full description:
+Sipar VPN — простой и быстрый VPN. Одно касание — и ваше соединение зашифровано.
+
+🔒 НАДЁЖНОЕ ШИФРОВАНИЕ
+Современный протокол VLESS + Reality защищает ваш трафик в общественных Wi-Fi сетях: в кафе, аэропортах, гостиницах.
+
+⚡ БЫСТРО И ПРОСТО
+• Подключение в одно касание
+• Без регистрации — не нужны e-mail и пароль
+• Скорость загрузки и отдачи на главном экране
+
+📱 VPN ТОЛЬКО ДЛЯ НУЖНЫХ ПРИЛОЖЕНИЙ
+Выберите, какие приложения работают через VPN, а какие — напрямую. Например, банки и госуслуги — без VPN, остальное — через VPN.
+
+🙈 БЕЗ ЖУРНАЛОВ
+Мы не записываем, какие сайты вы открываете, и не храним содержимое вашего трафика.
+
+💎 ПРЕМИУМ
+• Без рекламы
+• Без ограничения времени сеанса
+• Включение и выключение из панели быстрых настроек
+• VPN для выбранных приложений
+• Автозапуск при включении телефона
+• Приоритетная поддержка
+Тарифы: 1, 3 и 12 месяцев. Новым пользователям — бесплатный пробный период.
+
+🆓 БЕСПЛАТНАЯ ВЕРСИЯ
+Бесплатная версия показывает рекламу, а сеанс длится 1 час — потом просто подключитесь снова. Ещё +1 час можно получить за просмотр короткой рекламы.
+
+🎁 ПРИГЛАШАЙТЕ ДРУЗЕЙ
+Поделитесь своим кодом — и вы, и друг получите дни Премиума бесплатно.
+
+Как работает VPN: приложение использует системную службу Android VpnService, чтобы создать зашифрованный туннель между вашим устройством и нашим сервером. Весь трафик (или трафик выбранных вами приложений) шифруется на устройстве и передаётся через этот туннель. Приложение не изменяет трафик других приложений и не использует его для рекламы.
+
+Поддержка: Telegram @sipar_vpn
+
+
+===== English (en-US) =====
+
+Название приложения / App name:
+Sipar VPN: Fast & Secure
+
+Краткое описание / Short description:
+Fast one-tap VPN: strong encryption, no sign-up and no logs.
+
+Полное описание / Full description:
+Sipar VPN is a simple, fast VPN. One tap and your connection is encrypted.
+
+🔒 STRONG ENCRYPTION
+The modern VLESS + Reality protocol protects your traffic on public Wi-Fi: in cafés, airports and hotels.
+
+⚡ FAST AND SIMPLE
+• Connect in one tap
+• No sign-up — no e-mail or password needed
+• Download and upload speed on the home screen
+
+📱 VPN ONLY FOR THE APPS YOU CHOOSE
+Choose which apps use the VPN and which go direct — for example, your bank without the VPN and everything else through it.
+
+🙈 NO LOGS
+We do not record which sites you visit and do not store the content of your traffic.
+
+💎 PREMIUM
+• No ads
+• No session time limit
+• On/off from the quick settings panel
+• VPN for the apps you choose
+• Turns on by itself when the phone starts
+• Priority support
+Plans: 1, 3 and 12 months. New users get a free trial.
+
+🆓 FREE VERSION
+The free version shows ads, and a session lasts 1 hour — then just connect again. You can get +1 hour by watching a short ad.
+
+🎁 INVITE FRIENDS
+Share your code — you and your friend both get free Premium days.
+
+How the VPN works: the app uses Android's VpnService to create an encrypted tunnel between your device and our server. All traffic (or the traffic of the apps you choose) is encrypted on the device and sent through this tunnel. The app does not modify other apps' traffic or use it for advertising.
+
+Support: Telegram @sipar_vpn
+
+
