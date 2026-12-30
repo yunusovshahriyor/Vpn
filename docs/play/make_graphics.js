@@ -16,11 +16,11 @@ const img = f => 'data:image/png;base64,' + fs.readFileSync(path.join(snaps, `tj
 
 const TEXT = {
   ru: {
-    tagline: 'Быстрый и надёжный VPN', sub: 'Шифрование · Без регистрации · Без журналов',
+    tagline: 'VPN в одно касание', sub: 'Шифрование · Без регистрации · Без журналов',
     shots: ['Подключение\nв одно касание', 'VPN только для\nнужных приложений', 'Премиум без рекламы\nи ограничений', 'Автозапуск\nи удобные настройки'],
   },
   en: {
-    tagline: 'Fast & secure VPN', sub: 'Encryption · No sign-up · No logs',
+    tagline: 'One-tap VPN', sub: 'Encryption · No sign-up · No logs',
     shots: ['Connect\nin one tap', 'VPN only for\nthe apps you choose', 'Premium: no ads,\nno limits', 'Auto-connect\nand handy settings'],
   },
 };

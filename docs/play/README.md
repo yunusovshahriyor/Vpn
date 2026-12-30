@@ -19,7 +19,7 @@
 
 ## 1. Сохтани барнома (Create app)
 
-- **App name:** `Sipar VPN: быстрый и надёжный`
+- **App name:** `Sipar VPN: VPN без регистрации`
 - **Default language:** Russian – ru-RU
 - **App or game:** App
 - **Free or paid:** Free (барнома ройгон аст, Премиум дар дохили он фурӯхта мешавад)
@@ -30,22 +30,22 @@
 
 **Название (≤30):**
 ```
-Sipar VPN: быстрый и надёжный
+Sipar VPN: VPN без регистрации
 ```
 
 **Краткое описание (≤80):**
 ```
-Быстрый VPN в одно касание: шифрование, без регистрации и без журналов.
+VPN в одно касание: шифрование соединения, без регистрации и без журналов.
 ```
 
 **Полное описание (≤4000):**
 ```
-Sipar VPN — простой и быстрый VPN. Одно касание — и ваше соединение зашифровано.
+Sipar VPN — простой VPN. Одно касание — и ваше соединение зашифровано.
 
-🔒 НАДЁЖНОЕ ШИФРОВАНИЕ
+🔒 ШИФРОВАНИЕ
 Современный протокол VLESS + Reality защищает ваш трафик в общественных Wi-Fi сетях: в кафе, аэропортах, гостиницах.
 
-⚡ БЫСТРО И ПРОСТО
+⚡ ПРОСТО
 • Подключение в одно касание
 • Без регистрации — не нужны e-mail и пароль
 • Скорость загрузки и отдачи на главном экране
@@ -80,22 +80,22 @@ Sipar VPN — простой и быстрый VPN. Одно касание — 
 
 **Title (≤30):**
 ```
-Sipar VPN: Fast & Secure
+Sipar VPN: VPN, No Sign-up
 ```
 
 **Short description (≤80):**
 ```
-Fast one-tap VPN: strong encryption, no sign-up and no logs.
+One-tap VPN: encrypted connection, no sign-up and no logs.
 ```
 
 **Full description (≤4000):**
 ```
-Sipar VPN is a simple, fast VPN. One tap and your connection is encrypted.
+Sipar VPN is a simple VPN. One tap and your connection is encrypted.
 
-🔒 STRONG ENCRYPTION
+🔒 ENCRYPTION
 The modern VLESS + Reality protocol protects your traffic on public Wi-Fi: in cafés, airports and hotels.
 
-⚡ FAST AND SIMPLE
+⚡ SIMPLE
 • Connect in one tap
 • No sign-up — no e-mail or password needed
 • Download and upload speed on the home screen
@@ -199,6 +199,14 @@ SIPAR-XXXX-XXXX-XXXX
 ```
 Sipar VPN is a VPN app: providing a VPN is its core functionality. The user starts the connection in the app (or from the Quick Settings tile). VpnService creates an encrypted VLESS+Reality (TLS) tunnel from the device to our servers. Users can choose which apps go through the tunnel. The app does not collect, modify or redirect other apps' traffic for monetization, ads or analytics, and keeps no connection logs.
 ```
+
+### Огоҳиномаи VPN дар барнома (prominent disclosure) ва видео
+Аз версияи 1.0.2 сар карда, пеш аз аввалин пайвастшавӣ равзанаи «Перед подключением» бо тугмаҳои «Согласен» ва «Отмена» нишон дода мешавад. Видео барои эъломияи VPN (≤ 90 сония, YouTube Unlisted) бояд инҳоро нишон диҳад:
+1. насби тоза ё «Очистить данные», ва кушодани барнома;
+2. пахш кардани тугмаи пайвастшавӣ → равзанаи «Перед подключением» (матнро оҳиста, пурра нишон диҳед) → «Согласен»;
+3. равзанаи системавии Android «Запрос на подключение» → «OK»;
+4. ҳолати «Подключено», нишонаи 🔑 дар панели боло, уведомление;
+5. хомӯш кардан.
 
 ### Foreground service permissions
 Барнома `FOREGROUND_SERVICE_SPECIAL_USE`-ро истифода мебарад. Сабаб: VPN ҳамчун хидмати доимӣ бо уведомление кор мекунад.

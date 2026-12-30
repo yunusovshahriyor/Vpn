@@ -202,4 +202,9 @@
     <string name="extend_for_stars">Extend · %1$d ⭐</string>
     <string name="stars_hint">Payment with Telegram Stars. Premium turns on right after paying.</string>
     <string name="stars_hint_card">Payment with Telegram Stars — Premium turns on right after paying. No Stars? Write to support to pay by card.</string>
+    <string name="disclosure_title">Before you connect</string>
+    <string name="disclosure_body">Sipar VPN is a VPN app. When you tap Connect, Android\'s VpnService creates an encrypted tunnel from this device to our servers, and your internet traffic (or only the apps you choose) goes through it.\n\n• We do not record which sites you visit and do not store the content of your traffic.\n• To work, the app uses your device ID and account data (Premium status and payments); the server sees your IP address while you are connected.\n• The free version shows Yandex ads, which use the advertising ID.\n\nTap Agree to allow this and continue. Android will then ask you to confirm the VPN connection.</string>
+    <string name="disclosure_privacy">Privacy policy</string>
+    <string name="disclosure_accept">Agree</string>
+    <string name="disclosure_cancel">Cancel</string>
 </resources>

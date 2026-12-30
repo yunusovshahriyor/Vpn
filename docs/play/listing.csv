@@ -1,12 +1,12 @@
 field,ru-RU,en-US
-title,Sipar VPN: быстрый и надёжный,Sipar VPN: Fast & Secure
-short_description,"Быстрый VPN в одно касание: шифрование, без регистрации и без журналов.","Fast one-tap VPN: strong encryption, no sign-up and no logs."
-full_description,"Sipar VPN — простой и быстрый VPN. Одно касание — и ваше соединение зашифровано.
+title,Sipar VPN: VPN без регистрации,"Sipar VPN: VPN, No Sign-up"
+short_description,"VPN в одно касание: шифрование соединения, без регистрации и без журналов.","One-tap VPN: encrypted connection, no sign-up and no logs."
+full_description,"Sipar VPN — простой VPN. Одно касание — и ваше соединение зашифровано.
 
-🔒 НАДЁЖНОЕ ШИФРОВАНИЕ
+🔒 ШИФРОВАНИЕ
 Современный протокол VLESS + Reality защищает ваш трафик в общественных Wi-Fi сетях: в кафе, аэропортах, гостиницах.
 
-⚡ БЫСТРО И ПРОСТО
+⚡ ПРОСТО
 • Подключение в одно касание
 • Без регистрации — не нужны e-mail и пароль
 • Скорость загрузки и отдачи на главном экране
@@ -34,12 +34,12 @@ full_description,"Sipar VPN — простой и быстрый VPN. Одно �
 
 Как работает VPN: приложение использует системную службу Android VpnService, чтобы создать зашифрованный туннель между вашим устройством и нашим сервером. Весь трафик (или трафик выбранных вами приложений) шифруется на устройстве и передаётся через этот туннель. Приложение не изменяет трафик других приложений и не использует его для рекламы.
 
-Поддержка: Telegram @sipar_vpn","Sipar VPN is a simple, fast VPN. One tap and your connection is encrypted.
+Поддержка: Telegram @sipar_vpn","Sipar VPN is a simple VPN. One tap and your connection is encrypted.
 
-🔒 STRONG ENCRYPTION
+🔒 ENCRYPTION
 The modern VLESS + Reality protocol protects your traffic on public Wi-Fi: in cafés, airports and hotels.
 
-⚡ FAST AND SIMPLE
+⚡ SIMPLE
 • Connect in one tap
 • No sign-up — no e-mail or password needed
 • Download and upload speed on the home screen

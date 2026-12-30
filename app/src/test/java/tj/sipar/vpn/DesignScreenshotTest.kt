@@ -422,4 +422,9 @@ class DesignScreenshotTest {
     @Test fun store_2_apps_en() { storeLocale("en"); storeApps() }
     @Test fun store_3_premium_en() { storeLocale("en"); storePremium("en") }
     @Test fun store_4_settings_en() { storeLocale("en"); storeSettings("en") }
+
+    @Test fun vpn_disclosure_ru() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_6.copy(locale = "ru"))
+        snap { tj.sipar.vpn.ui.home.VpnDisclosureDialog({}, {}) }
+    }
 }

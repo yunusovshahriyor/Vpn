@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
 import tj.sipar.vpn.R
 import tj.sipar.vpn.data.Server
 import tj.sipar.vpn.ui.components.PowerButton
@@ -97,12 +98,24 @@ fun HomeScreen(
     }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    fun requestConnect() {
+    fun startConnect() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         val consent = VpnService.prepare(context)
         if (consent != null) vpnPermission.launch(consent) else onConnect()
+    }
+
+    // Google Play: the VPN disclosure is accepted once, before Android's own VPN consent.
+    var showDisclosure by remember { mutableStateOf(false) }
+    fun requestConnect() {
+        if (VpnDisclosure.accepted(context)) startConnect() else showDisclosure = true
+    }
+    if (showDisclosure) {
+        VpnDisclosureDialog(
+            onAccept = { VpnDisclosure.accept(context); showDisclosure = false; startConnect() },
+            onCancel = { showDisclosure = false },
+        )
     }
 
     val power = when (state) {
